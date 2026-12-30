@@ -184,6 +184,31 @@
       z-index: 99;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+    .headshot-slot svg, .headshot-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .locker-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .studio-stage {
+      background:
+        radial-gradient(ellipse 75% 40% at 50% 15%, rgba(56, 189, 248, 0.22), transparent 70%),
+        radial-gradient(ellipse 70% 18% at 50% 92%, rgba(75, 156, 211, 0.25), transparent 75%),
+        linear-gradient(180deg, #0c1833 0%, #070e20 68%, #040814 100%);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .studio-canvas { width: 100%; max-width: 295px; aspect-ratio: 320 / 415; display: flex; align-items: center; justify-content: center; }
+    .studio-canvas svg { width: 100%; height: 100%; display: block; }
+    .vitals-strip { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .vital-box { background: rgba(5, 9, 20, 0.75); border: 1px solid var(--border); border-radius: 9px; padding: 8px; text-align: center; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; justify-content: space-between; }
+    .input, .select { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 12.5px; width: 100%; }
+    .range { width: 100%; accent-color: var(--accent-2); cursor: pointer; }
+    .swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+    .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); cursor: pointer; }
+    .swatch.active { border-color: var(--accent-2); box-shadow: 0 0 0 2px rgba(56,189,248,0.35); transform: scale(1.08); }
+    @media (max-width: 1020px) { .locker-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
     /* === SLOT: EXTRA_STYLES === */
     @media (max-width: 900px) {
       .app { grid-template-columns: 1fr; }
@@ -534,7 +559,205 @@
         state = defaultState();
         saveState(); render(); toast('Reset complete');
       };
+const SKIN_SWATCHES = ['#f5d5be', '#e5b899', '#d29e76', '#c68b59', '#a66d43', '#84502e', '#5e361e'];
+      const HAIR_SWATCHES = ['#111114', '#1b1411', '#312118', '#543521', '#784e2c', '#9c7244'];
 
+      function ensureUnit2State() {
+        if (!state.player) state.player = { name: 'MYPLAYER', jersey: '27', photoDataUrl: '' };
+        if (!state.avatar) state.avatar = {
+          heightIn: 73, weightLbs: 175, bodyFat: 13,
+          skinTone: '#c68b59', hairStyle: 'messy-wavy-2ab',
+          hairColor: '#1b1411', hairVolume: 64, hairSweep: 68,
+          facialHair: 'none', jerseyColor: '#4b9cd3'
+        };
+      }
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function fmtHeight(inches) { return `${Math.floor(inches / 12)}'${inches % 12}"`; }
+      function shadeHex(hex, percent) {
+        const clean = String(hex || '#c68b59').replace('#', '');
+        const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+        const r = clamp(((num >> 16) & 255) + Math.round(2.55 * percent), 0, 255);
+        const g = clamp(((num >> 8) & 255) + Math.round(2.55 * percent), 0, 255);
+        const b = clamp((num & 255) + Math.round(2.55 * percent), 0, 255);
+        return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+      }
+      function computeVitalsPhysicals() {
+        ensureUnit2State();
+        const h = clamp(Number(state.avatar.heightIn) || 73, 62, 84);
+        const w = clamp(Number(state.avatar.weightLbs) || 175, 120, 260);
+        const bf = clamp(Number(state.avatar.bodyFat) || 13, 6, 30);
+        return {
+          strength: clamp(Math.round(52 + (w - 135) * 0.32 + (h - 72) * 0.35 - bf * 0.35), 45, 99),
+          speed: clamp(Math.round(80 - (w - 175) * 0.22 - Math.max(0, h - 76) * 1.4 - (bf - 13) * 0.5), 45, 99),
+          vertical: clamp(Math.round(64 + (h - 72) * 1.15 - Math.abs(w - 172) * 0.16 - Math.max(0, bf - 14) * 0.45), 45, 99),
+          frame: h >= 78 ? 'Stretch Wing' : w >= 210 ? 'Power Builder' : h <= 70 ? 'Quick Guard' : 'Balanced Two-Way'
+        };
+      }
+      function buildHairLayers(av, cx, cy, clipId) {
+        const hc = av.hairColor || '#1b1411', hcDark = shadeHex(hc, -18), hcHi = shadeHex(hc, 24);
+        const vol = clamp(Number(av.hairVolume ?? 64), 0, 100) / 100;
+        const swp = clamp(Number(av.hairSweep ?? 68), 0, 100) / 100;
+        const lift = 6 + vol * 15, sweep = 4 + swp * 16, topY = cy - 29 - lift;
+        if (av.hairStyle === 'short-athletic') {
+          return { back: '', front: `<path d="M ${cx-24} ${cy-6} C ${cx-26} ${cy-22}, ${cx-16} ${topY+6}, ${cx} ${topY+4} C ${cx+16} ${topY+6}, ${cx+26} ${cy-22}, ${cx+24} ${cy-6} C ${cx+20} ${cy-18}, ${cx-20} ${cy-18}, ${cx-24} ${cy-6} Z" fill="${hc}"/>` };
+        }
+        if (av.hairStyle === 'classic-taper') {
+          return {
+            back: `<path d="M ${cx-25} ${cy-2} C ${cx-29} ${cy-18}, ${cx-22} ${topY+5}, ${cx} ${topY+2} C ${cx+22} ${topY+5}, ${cx+29} ${cy-18}, ${cx+25} ${cy-2} Z" fill="${hcDark}"/>`,
+            front: `<path d="M ${cx-25} ${cy-5} C ${cx-28} ${cy-23}, ${cx-16} ${topY}, ${cx+4} ${topY} C ${cx+22} ${topY+1}, ${cx+30} ${cy-17}, ${cx+25} ${cy-4} C ${cx+18} ${cy-17}, ${cx-16} ${cy-19}, ${cx-25} ${cy-5} Z" fill="${hc}"/>`
+          };
+        }
+        const drop = (av.hairStyle === 'swept-flow-2b' ? 16 : av.hairStyle === 'textured-curtain-2a' ? 8 : 11) + swp * 10;
+        return {
+          back: `<path d="M ${cx-28} ${cy-10} C ${cx-35-sweep*0.4} ${cy+drop*0.5}, ${cx-26} ${cy+14+drop*0.5}, ${cx} ${cy+15} C ${cx+26} ${cy+14+drop*0.5}, ${cx+35+sweep*0.4} ${cy+drop*0.5}, ${cx+28} ${cy-10} C ${cx+30} ${topY+4}, ${cx-30} ${topY+4}, ${cx-28} ${cy-10} Z" fill="${hcDark}"/>`,
+          front: `<g clip-path="url(#${clipId})"><path d="M ${cx-34} ${cy-2} C ${cx-36} ${topY-6}, ${cx+36} ${topY-6}, ${cx+34} ${cy-2} C ${cx+24} ${cy-19}, ${cx+6} ${cy-22}, ${cx} ${cy-15} C ${cx-6} ${cy-22}, ${cx-24} ${cy-19}, ${cx-34} ${cy-2} Z" fill="${hc}"/><path d="M ${cx-22} ${topY+8} Q ${cx-8} ${topY+1-sweep*0.15} ${cx+6} ${topY+9} T ${cx+30} ${cy-9}" fill="none" stroke="${hcHi}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/><path d="M ${cx-28} ${cy-8} Q ${cx-10} ${cy-22-vol*4} ${cx+2} ${cy-14}" fill="none" stroke="${hcHi}" stroke-width="1.6" stroke-linecap="round" opacity="0.32"/></g>`
+        };
+      }
+      function renderAvatarSVG(av, player, mode = 'full') {
+        const skin = av.skinTone || '#c68b59', skinShade = shadeHex(skin, -16), skinHi = shadeHex(skin, 12);
+        const jersey = av.jerseyColor || '#4b9cd3', jerseyDark = shadeHex(jersey, -26);
+        const hNorm = (clamp(Number(av.heightIn) || 73, 62, 84) - 62) / 22;
+        const wNorm = (clamp(Number(av.weightLbs) || 175, 120, 260) - 120) / 140;
+        const bfNorm = (clamp(Number(av.bodyFat) || 13, 6, 30) - 6) / 24;
+        const cx = 160, headY = 82, jawHalf = 19 + wNorm * 2.5 + bfNorm * 3.5;
+        const clipId = `hairClip_${mode}`, hair = buildHairLayers(av, cx, headY, clipId);
+        let facial = '';
+        if (av.facialHair === 'stubble') facial = `<path d="M ${cx-jawHalf+3} ${headY+12} Q ${cx} ${headY+31} ${cx+jawHalf-3} ${headY+12} Q ${cx} ${headY+23} ${cx-jawHalf+3} ${headY+12} Z" fill="${av.hairColor}" opacity="0.26"/>`;
+        else if (av.facialHair === 'short-beard') facial = `<path d="M ${cx-jawHalf+2} ${headY+8} Q ${cx} ${headY+32} ${cx+jawHalf-2} ${headY+8} Q ${cx} ${headY+21} ${cx-jawHalf+2} ${headY+8} Z" fill="${av.hairColor}" opacity="0.82"/>`;
+        else if (av.facialHair === 'goatee') facial = `<path d="M ${cx-7} ${headY+22} Q ${cx} ${headY+32} ${cx+7} ${headY+22} Z" fill="${av.hairColor}" opacity="0.82"/>`;
+        const faceGroup = `
+          <defs>
+            <linearGradient id="sk_${mode}" x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stop-color="${skinHi}"/><stop offset="55%" stop-color="${skin}"/><stop offset="100%" stop-color="${skinShade}"/>
+            </linearGradient>
+            <clipPath id="${clipId}"><path d="M ${cx-36} ${headY+18} L ${cx-34} ${headY-38} L ${cx+34} ${headY-38} L ${cx+36} ${headY+18} L ${cx+22} ${headY+14} Q ${cx} ${headY-12} ${cx-22} ${headY+14} Z"/></clipPath>
+          </defs>
+          ${hair.back}
+          <ellipse cx="${cx-22.5}" cy="${headY+3}" rx="4.2" ry="7" fill="${skinShade}"/>
+          <ellipse cx="${cx+22.5}" cy="${headY+3}" rx="4.2" ry="7" fill="${skinShade}"/>
+          <path d="M ${cx-21.5} ${headY-8} C ${cx-21.5} ${headY-26}, ${cx+21.5} ${headY-26}, ${cx+21.5} ${headY-8} C ${cx+21.5} ${headY+9}, ${cx+jawHalf} ${headY+21}, ${cx} ${headY+28} C ${cx-jawHalf} ${headY+21}, ${cx-21.5} ${headY+9}, ${cx-21.5} ${headY-8} Z" fill="url(#sk_${mode})"/>
+          <path d="M ${cx-13.5} ${headY-4} Q ${cx-8.5} ${headY-6.5} ${cx-3.8} ${headY-4.5}" stroke="${av.hairColor}" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+          <path d="M ${cx+3.8} ${headY-4.5} Q ${cx+8.5} ${headY-6.5} ${cx+13.5} ${headY-4}" stroke="${av.hairColor}" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+          <ellipse cx="${cx-8.8}" cy="${headY+1}" rx="2.5" ry="1.8" fill="#0f172a"/>
+          <ellipse cx="${cx+8.8}" cy="${headY+1}" rx="2.5" ry="1.8" fill="#0f172a"/>
+          <path d="M ${cx} ${headY+1} L ${cx-1.5} ${headY+10} Q ${cx} ${headY+11.5} ${cx+2.3} ${headY+10}" fill="none" stroke="${skinShade}" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M ${cx-6} ${headY+17.5} Q ${cx} ${headY+20.2} ${cx+6} ${headY+17.5}" fill="none" stroke="${shadeHex(skin, -28)}" stroke-width="1.9" stroke-linecap="round"/>
+          ${facial}${hair.front}`;
+        if (mode === 'headshot') {
+          return `<svg viewBox="98 28 124 124" xmlns="http://www.w3.org/2000/svg"><path d="M ${cx-56} 160 C ${cx-46} 131, ${cx-24} 123, ${cx} 123 C ${cx+24} 123, ${cx+46} 131, ${cx+56} 160 Z" fill="${jersey}"/><rect x="${cx-10}" y="${headY+21}" width="20" height="24" rx="7" fill="${skinShade}"/>${faceGroup}</svg>`;
+        }
+        const shoulderHalf = 36 + wNorm * 19 + (1 - bfNorm) * 4;
+        const waistHalf = 22 + wNorm * 12 + bfNorm * 11;
+        const hipHalf = 25 + wNorm * 11 + bfNorm * 6;
+        const armW = 10 + wNorm * 6.5 + bfNorm * 2.2;
+        const scaleY = 0.91 + hNorm * 0.14;
+        return `<svg viewBox="0 0 320 415" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="${cx}" cy="392" rx="72" ry="13" fill="rgba(2,6,18,0.78)"/>
+          <g transform="translate(${cx},388) scale(1,${scaleY.toFixed(3)}) translate(${-cx},-388)">
+            <path d="M ${cx-hipHalf} 248 L ${cx-5} 256 L ${cx-9} 376 L ${cx-26} 376 L ${cx-hipHalf*0.92} 318 Z" fill="#1b263b"/>
+            <path d="M ${cx+hipHalf} 248 L ${cx+5} 256 L ${cx+9} 376 L ${cx+26} 376 L ${cx+hipHalf*0.92} 318 Z" fill="#1b263b"/>
+            <rect x="${cx-32}" y="376" width="25" height="11" rx="4" fill="#e2e8f0"/><rect x="${cx+7}" y="376" width="25" height="11" rx="4" fill="#e2e8f0"/>
+            <path d="M ${cx-shoulderHalf+3} 138 C ${cx-shoulderHalf-armW} 175, ${cx-waistHalf-armW} 215, ${cx-waistHalf-armW*0.4} 254 L ${cx-waistHalf+4} 250 Z" fill="${skin}"/>
+            <path d="M ${cx+shoulderHalf-3} 138 C ${cx+shoulderHalf+armW} 175, ${cx+waistHalf+armW} 215, ${cx+waistHalf+armW*0.4} 254 L ${cx+waistHalf-4} 250 Z" fill="${skin}"/>
+            <path d="M ${cx-14} 125 Q ${cx-shoulderHalf*0.6} 128 ${cx-shoulderHalf} 138 L ${cx-waistHalf} 226 L ${cx-hipHalf} 252 L ${cx+hipHalf} 252 L ${cx+waistHalf} 226 L ${cx+shoulderHalf} 138 Q ${cx+shoulderHalf*0.6} 128 ${cx+14} 125 Z" fill="${jersey}"/>
+            <path d="M ${cx-shoulderHalf} 138 L ${cx-waistHalf} 226 L ${cx-hipHalf} 252 L ${cx-hipHalf+8} 252 L ${cx-waistHalf+8} 226 L ${cx-shoulderHalf+9} 142 Z" fill="${jerseyDark}" opacity="0.45"/>
+            <text x="${cx}" y="196" text-anchor="middle" font-size="28" font-weight="900" fill="#fff" opacity="0.92">${esc(player.jersey || '27')}</text>
+            <rect x="${cx-10}" y="${headY+21}" width="20" height="24" rx="7" fill="${skinShade}"/>${faceGroup}
+          </g></svg>`;
+      }
+      function renderLockerPanel(container) {
+        ensureUnit2State();
+        const av = state.avatar, vit = computeVitalsPhysicals();
+        container.innerHTML = `
+          <div class="locker-grid">
+            <div class="studio-stage">
+              <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+                <span class="muted" style="font-weight:800;">UNIT 2 · 3D-ESQUE STUDIO</span>
+                <span class="vc-tag mono">${esc(vit.frame)}</span>
+              </div>
+              <div class="studio-canvas" id="studioAvatar">${renderAvatarSVG(av, state.player, 'full')}</div>
+              <div class="vitals-strip">
+                <div class="vital-box"><div class="muted">STR</div><div class="mono" style="font-weight:900;font-size:16px;" id="vStr">${vit.strength}</div></div>
+                <div class="vital-box"><div class="muted">SPD</div><div class="mono" style="font-weight:900;font-size:16px;" id="vSpd">${vit.speed}</div></div>
+                <div class="vital-box"><div class="muted">VERT</div><div class="mono" style="font-weight:900;font-size:16px;color:var(--accent-2);" id="vVert">${vit.vertical}</div></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="grid-3">
+                <div class="field"><label>Player Name</label><input class="input" id="pName" value="${esc(state.player.name)}" /></div>
+                <div class="field"><label>Jersey #</label><input class="input mono" id="pJersey" maxlength="3" value="${esc(state.player.jersey)}" /></div>
+                <div class="field"><label>Jersey Accent</label>
+                  <select class="select" id="aJerseyColor">
+                    <option value="#4b9cd3" ${av.jerseyColor==='#4b9cd3'?'selected':''}>Carolina Blue</option>
+                    <option value="#172554" ${av.jerseyColor==='#172554'?'selected':''}>Midnight Navy</option>
+                    <option value="#6d4734" ${av.jerseyColor==='#6d4734'?'selected':''}>2K Brown Tee</option>
+                    <option value="#b45309" ${av.jerseyColor==='#b45309'?'selected':''}>Championship Gold</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>Height <span class="mono" id="lHt">${fmtHeight(av.heightIn)}</span></label><input class="range" type="range" min="62" max="84" id="rHt" value="${av.heightIn}" /></div>
+                <div class="field"><label>Weight <span class="mono" id="lWt">${av.weightLbs} lbs</span></label><input class="range" type="range" min="120" max="260" id="rWt" value="${av.weightLbs}" /></div>
+                <div class="field"><label>Body Fat <span class="mono" id="lBf">${av.bodyFat}%</span></label><input class="range" type="range" min="6" max="30" id="rBf" value="${av.bodyFat}" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Hair Style</label>
+                  <select class="select" id="aHairStyle">
+                    <option value="messy-wavy-2ab" ${av.hairStyle==='messy-wavy-2ab'?'selected':''}>Messy Wavy (2A/2B)</option>
+                    <option value="swept-flow-2b" ${av.hairStyle==='swept-flow-2b'?'selected':''}>Swept Flow (2B)</option>
+                    <option value="textured-curtain-2a" ${av.hairStyle==='textured-curtain-2a'?'selected':''}>Textured Curtain (2A)</option>
+                    <option value="classic-taper" ${av.hairStyle==='classic-taper'?'selected':''}>Classic Taper</option>
+                    <option value="short-athletic" ${av.hairStyle==='short-athletic'?'selected':''}>Short Athletic</option>
+                  </select>
+                </div>
+                <div class="field"><label>Facial Hair</label>
+                  <select class="select" id="aFacial">
+                    <option value="none" ${av.facialHair==='none'?'selected':''}>Clean</option>
+                    <option value="stubble" ${av.facialHair==='stubble'?'selected':''}>Stubble</option>
+                    <option value="short-beard" ${av.facialHair==='short-beard'?'selected':''}>Short Beard</option>
+                    <option value="goatee" ${av.facialHair==='goatee'?'selected':''}>Goatee</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Hair Volume <span class="mono" id="lVol">${av.hairVolume}%</span></label><input class="range" type="range" min="0" max="100" id="rVol" value="${av.hairVolume}" /></div>
+                <div class="field"><label>Wave Sweep <span class="mono" id="lSwp">${av.hairSweep}%</span></label><input class="range" type="range" min="0" max="100" id="rSwp" value="${av.hairSweep}" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Skin Tone</label><div class="swatches">${SKIN_SWATCHES.map(c=>`<button type="button" class="swatch ${av.skinTone===c?'active':''}" data-skin="${c}" style="background:${c};"></button>`).join('')}</div></div>
+                <div class="field"><label>Hair Color</label><div class="swatches">${HAIR_SWATCHES.map(c=>`<button type="button" class="swatch ${av.hairColor===c?'active':''}" data-hair="${c}" style="background:${c};"></button>`).join('')}</div></div>
+              </div>
+            </div>
+          </div>`;
+        const liveSync = () => {
+          const v = computeVitalsPhysicals();
+          document.getElementById('studioAvatar').innerHTML = renderAvatarSVG(state.avatar, state.player, 'full');
+          document.getElementById('vStr').textContent = v.strength;
+          document.getElementById('vSpd').textContent = v.speed;
+          document.getElementById('vVert').textContent = v.vertical;
+          document.getElementById('sidebarHeadshot').innerHTML = renderAvatarSVG(state.avatar, state.player, 'headshot');
+          saveState();
+        };
+        document.getElementById('pName').oninput = e => { state.player.name = e.target.value || 'MYPLAYER'; saveState(); };
+        document.getElementById('pJersey').oninput = e => { state.player.jersey = e.target.value.slice(0, 3); liveSync(); };
+        document.getElementById('aJerseyColor').onchange = e => { state.avatar.jerseyColor = e.target.value; liveSync(); };
+        document.getElementById('rHt').oninput = e => { state.avatar.heightIn = Number(e.target.value); document.getElementById('lHt').textContent = fmtHeight(state.avatar.heightIn); liveSync(); };
+        document.getElementById('rWt').oninput = e => { state.avatar.weightLbs = Number(e.target.value); document.getElementById('lWt').textContent = `${state.avatar.weightLbs} lbs`; liveSync(); };
+        document.getElementById('rBf').oninput = e => { state.avatar.bodyFat = Number(e.target.value); document.getElementById('lBf').textContent = `${state.avatar.bodyFat}%`; liveSync(); };
+        document.getElementById('rVol').oninput = e => { state.avatar.hairVolume = Number(e.target.value); document.getElementById('lVol').textContent = `${state.avatar.hairVolume}%`; liveSync(); };
+        document.getElementById('rSwp').oninput = e => { state.avatar.hairSweep = Number(e.target.value); document.getElementById('lSwp').textContent = `${state.avatar.hairSweep}%`; liveSync(); };
+        document.getElementById('aHairStyle').onchange = e => { state.avatar.hairStyle = e.target.value; liveSync(); };
+        document.getElementById('aFacial').onchange = e => { state.avatar.facialHair = e.target.value; liveSync(); };
+        container.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => { state.avatar.skinTone = b.dataset.skin; saveState(); render(); });
+        container.querySelectorAll('[data-hair]').forEach(b => b.onclick = () => { state.avatar.hairColor = b.dataset.hair; saveState(); render(); });
+      }
+      const _unit1Render = render;
+      render = function() {
+        ensureUnit2State();
+        _unit1Render();
+        document.getElementById('sidebarHeadshot').innerHTML = renderAvatarSVG(state.avatar, state.player, 'headshot');
+        if (state.activeTab === 'Locker Room') renderLockerPanel(document.getElementById('activePanel'));
+      };
       /* === SLOT: EXTRA_SCRIPTS === */
       render();
     })();
