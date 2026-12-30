@@ -126,7 +126,7 @@
     .vc-tag { color: var(--gold); font-weight: 800; font-size: 12px; }
     .course-row {
       display: grid;
-      grid-template-columns: 1fr 48px 36px 40px;
+      grid-template-columns: 1fr 48px 42px 40px;
       gap: 5px;
       align-items: center;
       padding: 5px 0;
@@ -205,9 +205,16 @@
             <span class="ovr-big mono" id="ovrDisplay">60</span>
             <span class="vc-tag mono" id="vcDisplay">1,000 VC</span>
           </div>
-          <div class="muted" id="archetypeDisplay" style="margin-top:2px;">60 OVR Prospect</div>
-          <div class="muted mono" id="gpaDisplay" style="margin-top:2px;">UNC GPA: —</div>
+          <div class="muted" id="archetypeDisplay" style="margin-top:4px;">60 OVR Prospect</div>
         </div>
+      </div>
+
+      <div class="card" id="gpaCard">
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <span class="muted">UNC GPA (TR EXCLUDED)</span>
+          <span class="muted mono" id="gpaCreditsMeta">0 cr</span>
+        </div>
+        <div class="ovr-big mono" id="gpaBig" style="font-size:22px; margin-top:4px;">—</div>
       </div>
 
       <div class="card">
@@ -231,7 +238,10 @@
     <div class="main">
       <header class="topbar">
         <nav class="tabs" id="tabBar"></nav>
-        <span class="muted mono" id="saveStatus">Ready</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn" id="takeoverBtn" type="button">Takeover (18W)</button>
+          <span class="muted mono" id="saveStatus">Ready</span>
+        </div>
       </header>
       <main class="content">
         <div class="card" id="unitBanner"></div>
@@ -344,12 +354,25 @@
         return 0.0;
       }
 
+      function ptsToLetter(pts) {
+        if (pts >= 4.0) return 'A';
+        if (pts >= 3.7) return 'A-';
+        if (pts >= 3.3) return 'B+';
+        if (pts >= 3.0) return 'B';
+        if (pts >= 2.7) return 'B-';
+        if (pts >= 2.3) return 'C+';
+        if (pts >= 2.0) return 'C';
+        if (pts >= 1.7) return 'C-';
+        if (pts >= 1.0) return 'D';
+        return 'F';
+      }
+
       function computeUncGPA() {
         const unc = state.courses.filter(c => !c.tr);
         const totalCr = unc.reduce((s, c) => s + (Number(c.credits) || 3), 0);
-        if (!totalCr) return null;
+        if (!totalCr) return { gpa: null, credits: 0 };
         const pts = unc.reduce((s, c) => s + pctToPts(c.pct) * (Number(c.credits) || 3), 0);
-        return pts / totalCr;
+        return { gpa: pts / totalCr, credits: totalCr };
       }
 
       function computeOVR() {
@@ -384,20 +407,20 @@
 
       function render() {
         const ovr = computeOVR();
-        const gpa = computeUncGPA();
+        const { gpa, credits } = computeUncGPA();
 
         document.getElementById('ovrDisplay').textContent = ovr;
         document.getElementById('vcDisplay').textContent = `${state.vc.toLocaleString()} VC`;
         document.getElementById('archetypeDisplay').textContent = computeArchetype(ovr);
-        document.getElementById('gpaDisplay').textContent =
-          gpa === null ? 'UNC GPA: N/A (all TR)' : `UNC GPA: ${gpa.toFixed(2)} (TR excl.)`;
+        document.getElementById('gpaBig').textContent = gpa === null ? 'N/A' : gpa.toFixed(2);
+        document.getElementById('gpaCreditsMeta').textContent = `${credits} cr`;
 
         document.getElementById('courseList').innerHTML = state.courses.map((c, i) => `
           <div class="course-row">
             <span title="${esc(c.code)}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">${esc(c.code)}</span>
             <input type="number" min="0" max="100" value="${c.pct}" data-cpct="${i}" />
             <select data-clet="${i}">
-              ${['A','A-','B+','B','B-','C+','C','D','F'].map(l => `<option ${c.letter === l ? 'selected' : ''}>${l}</option>`).join('')}
+              ${['A','A-','B+','B','B-','C+','C','C-','D','F'].map(l => `<option ${c.letter === l ? 'selected' : ''}>${l}</option>`).join('')}
             </select>
             <button type="button" class="tr-btn ${c.tr ? 'tr' : 'unc'}" data-ctr="${i}">${c.tr ? 'TR' : 'UNC'}</button>
           </div>
@@ -407,8 +430,7 @@
           el.onchange = () => {
             const c = state.courses[Number(el.dataset.cpct)];
             c.pct = Math.max(0, Math.min(100, Number(el.value) || 0));
-            const p = pctToPts(c.pct);
-            c.letter = p >= 4 ? 'A' : p >= 3.7 ? 'A-' : p >= 3.3 ? 'B+' : p >= 3 ? 'B' : p >= 2.7 ? 'B-' : p >= 2.3 ? 'C+' : p >= 2 ? 'C' : 'D';
+            c.letter = ptsToLetter(pctToPts(c.pct));
             saveState(); render();
           };
         });
@@ -416,7 +438,7 @@
           el.onchange = () => {
             const c = state.courses[Number(el.dataset.clet)];
             c.letter = el.value;
-            const map = { A: 95, 'A-': 91, 'B+': 88, B: 85, 'B-': 81, 'C+': 78, C: 75, D: 65, F: 50 };
+            const map = { A: 95, 'A-': 91, 'B+': 88, B: 85, 'B-': 81, 'C+': 78, C: 75, 'C-': 71, D: 65, F: 50 };
             c.pct = map[el.value] ?? c.pct;
             saveState(); render();
           };
@@ -481,6 +503,7 @@
         };
       }
 
+      document.getElementById('takeoverBtn').onclick = () => toast('Takeover Vault unlocks in Units 8–9');
       document.getElementById('addCourseBtn').onclick = () => {
         const code = prompt('Course code (e.g., ECON 410):');
         if (!code) return;
