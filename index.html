@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOCK IN 2K27 — Season 1: Spring 2027</title>
+  <style>
+    :root {
+      --bg: #050914;
+      --bg-elev: #0b1326;
+      --card: #101b36;
+      --card-2: #162447;
+      --border: rgba(148, 184, 255, 0.18);
+      --text: #eef4ff;
+      --muted: #93a9cc;
+      --accent: #4b9cd3;
+      --accent-2: #38bdf8;
+      --gold: #f59e0b;
+      --green: #22c55e;
+      --danger: #f43f5e;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+    }
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 19, 38, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(75, 156, 211, 0.22);
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+    .content {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 1240px;
+      width: 100%;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-variant-numeric: tabular-nums; }
+    .hero-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .headshot-slot {
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 25%, #1d3564, #070e20);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: var(--accent-2);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .ovr-big { font-size: 28px; font-weight: 900; line-height: 1; }
+    .vc-tag { color: var(--gold); font-weight: 800; font-size: 12px; }
+    .course-row {
+      display: grid;
+      grid-template-columns: 1fr 48px 36px 40px;
+      gap: 5px;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(148, 184, 255, 0.08);
+      font-size: 12px;
+    }
+    .course-row:last-child { border-bottom: none; }
+    .course-row input, .course-row select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 4px;
+      font-size: 11px;
+      text-align: center;
+      width: 100%;
+    }
+    .tr-btn {
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 5px;
+      padding: 3px 0;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .tr-btn.unc { background: rgba(75, 156, 211, 0.2); color: var(--accent-2); }
+    .tr-btn.tr { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+    .btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.primary { background: #0284c7; border-color: var(--accent-2); color: #fff; }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpi { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi-v { font-size: 22px; font-weight: 900; margin-top: 3px; }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--card-2);
+      border: 1px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.2s;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    /* === SLOT: EXTRA_STYLES === */
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div>
+        <div class="muted">SEASON 1 · SPRING 2027</div>
+        <h2 style="margin: 2px 0 0; font-size: 18px;">LOCK IN 2K27</h2>
+      </div>
+
+      <div class="card hero-row">
+        <div class="headshot-slot" id="sidebarHeadshot">2K</div>
+        <div style="min-width: 0; flex: 1;">
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <span class="ovr-big mono" id="ovrDisplay">60</span>
+            <span class="vc-tag mono" id="vcDisplay">1,000 VC</span>
+          </div>
+          <div class="muted" id="archetypeDisplay" style="margin-top:2px;">60 OVR Prospect</div>
+          <div class="muted mono" id="gpaDisplay" style="margin-top:2px;">UNC GPA: —</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:12px;">Courses (TR Excluded)</strong>
+          <button class="btn" id="addCourseBtn" type="button" style="padding:3px 7px;font-size:11px;">+ Add</button>
+        </div>
+        <div id="courseList"></div>
+      </div>
+
+      <!-- === SLOT: SIDEBAR_EXTRA === -->
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:auto;">
+        <button class="btn" id="exportBtn" type="button">Export</button>
+        <button class="btn" id="importBtn" type="button">Import</button>
+        <button class="btn danger" id="resetBtn" type="button">Reset</button>
+      </div>
+      <input type="file" id="importInput" accept="application/json,.json" hidden />
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <nav class="tabs" id="tabBar"></nav>
+        <span class="muted mono" id="saveStatus">Ready</span>
+      </header>
+      <main class="content">
+        <div class="card" id="unitBanner"></div>
+        <!-- === SLOT: TAB_PANELS === -->
+        <div class="card" id="activePanel"></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'lockin_2k27_core_v1';
+      const SCHEMA_VERSION = 1;
+      const TABS = [
+        'Today', 'Quests', 'Box Score', 'Badges (64)',
+        'Locker Room', 'Portfolio', 'Projects & PRs', 'Gallery', 'Accolades'
+      ];
+
+      function defaultState() {
+        return {
+          version: SCHEMA_VERSION,
+          activeTab: 'Today',
+          vc: 1000,
+          pillars: {
+            quant: 50,
+            academics: 50,
+            leadership: 50,
+            character: 50,
+            physicals: 50,
+            creative: 50
+          },
+          season: { sessions: 0, minutes: 0, vcEarned: 0 },
+          career: { priorSessions: 0, priorMinutes: 0, priorVcEarned: 0 },
+          courses: [
+            { code: 'MATH 381', pct: 95, letter: 'A', credits: 3, tr: false },
+            { code: 'STOR 155', pct: 94, letter: 'A', credits: 3, tr: false },
+            { code: 'BUSI 100', pct: 96, letter: 'A', credits: 3, tr: false },
+            { code: 'ENGL 105', pct: 94, letter: 'A', credits: 3, tr: false },
+            { code: 'ENGL 89', pct: 95, letter: 'A', credits: 3, tr: false },
+            { code: 'IDST 101', pct: 97, letter: 'A', credits: 1, tr: false },
+            { code: 'IDST 111L', pct: 97, letter: 'A', credits: 1, tr: false },
+            { code: 'ENG 111', pct: 96, letter: 'A', credits: 3, tr: true },
+            { code: 'ENG 112', pct: 95, letter: 'A', credits: 3, tr: true },
+            { code: 'CSC 151', pct: 95, letter: 'A', credits: 3, tr: true },
+            { code: 'CSC 249', pct: 94, letter: 'A', credits: 3, tr: true }
+          ]
+        };
+      }
+
+      function migrate(raw) {
+        const base = defaultState();
+        if (!raw || typeof raw !== 'object') return base;
+        return {
+          ...base,
+          ...raw,
+          version: SCHEMA_VERSION,
+          pillars: { ...base.pillars, ...(raw.pillars || {}) },
+          season: { ...base.season, ...(raw.season || {}) },
+          career: { ...base.career, ...(raw.career || {}) },
+          courses: Array.isArray(raw.courses) && raw.courses.length ? raw.courses : base.courses
+        };
+      }
+
+      let storageOk = true;
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? migrate(JSON.parse(raw)) : defaultState();
+        } catch {
+          storageOk = false;
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let ledgerView = 'season';
+
+      function saveState() {
+        if (!storageOk) return;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          document.getElementById('saveStatus').textContent = 'Saved locally';
+        } catch {
+          toast('Storage full — export a JSON backup');
+        }
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function pctToPts(pct) {
+        const n = Number(pct) || 0;
+        if (n >= 93) return 4.0;
+        if (n >= 90) return 3.7;
+        if (n >= 87) return 3.3;
+        if (n >= 83) return 3.0;
+        if (n >= 80) return 2.7;
+        if (n >= 77) return 2.3;
+        if (n >= 73) return 2.0;
+        if (n >= 70) return 1.7;
+        if (n >= 67) return 1.3;
+        if (n >= 60) return 1.0;
+        return 0.0;
+      }
+
+      function computeUncGPA() {
+        const unc = state.courses.filter(c => !c.tr);
+        const totalCr = unc.reduce((s, c) => s + (Number(c.credits) || 3), 0);
+        if (!totalCr) return null;
+        const pts = unc.reduce((s, c) => s + pctToPts(c.pct) * (Number(c.credits) || 3), 0);
+        return pts / totalCr;
+      }
+
+      function computeOVR() {
+        const vals = Object.values(state.pillars);
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const delta = Math.max(0, (avg - 50) * 0.8);
+        return Math.max(60, Math.min(99, Math.round(60 + delta)));
+      }
+
+      function computeArchetype(ovr) {
+        if (ovr <= 60) return '60 OVR Prospect';
+        const entries = Object.entries(state.pillars).sort((a, b) => b[1] - a[1]);
+        const [topKey, topVal] = entries[0];
+        const [, secondVal] = entries[1];
+        if (topVal - secondVal < 4) return 'Balanced Two-Way Build';
+        const labels = {
+          quant: 'Sharpshooting Quant',
+          academics: 'Academic Finisher',
+          leadership: 'Floor General Operator',
+          character: 'Anchor Connector',
+          physicals: 'Two-Way Slasher',
+          creative: 'Creative Playmaker'
+        };
+        return labels[topKey] || 'Two-Way Build';
+      }
+
+      function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function render() {
+        const ovr = computeOVR();
+        const gpa = computeUncGPA();
+
+        document.getElementById('ovrDisplay').textContent = ovr;
+        document.getElementById('vcDisplay').textContent = `${state.vc.toLocaleString()} VC`;
+        document.getElementById('archetypeDisplay').textContent = computeArchetype(ovr);
+        document.getElementById('gpaDisplay').textContent =
+          gpa === null ? 'UNC GPA: N/A (all TR)' : `UNC GPA: ${gpa.toFixed(2)} (TR excl.)`;
+
+        document.getElementById('courseList').innerHTML = state.courses.map((c, i) => `
+          <div class="course-row">
+            <span title="${esc(c.code)}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">${esc(c.code)}</span>
+            <input type="number" min="0" max="100" value="${c.pct}" data-cpct="${i}" />
+            <select data-clet="${i}">
+              ${['A','A-','B+','B','B-','C+','C','D','F'].map(l => `<option ${c.letter === l ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+            <button type="button" class="tr-btn ${c.tr ? 'tr' : 'unc'}" data-ctr="${i}">${c.tr ? 'TR' : 'UNC'}</button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('[data-cpct]').forEach(el => {
+          el.onchange = () => {
+            const c = state.courses[Number(el.dataset.cpct)];
+            c.pct = Math.max(0, Math.min(100, Number(el.value) || 0));
+            const p = pctToPts(c.pct);
+            c.letter = p >= 4 ? 'A' : p >= 3.7 ? 'A-' : p >= 3.3 ? 'B+' : p >= 3 ? 'B' : p >= 2.7 ? 'B-' : p >= 2.3 ? 'C+' : p >= 2 ? 'C' : 'D';
+            saveState(); render();
+          };
+        });
+        document.querySelectorAll('[data-clet]').forEach(el => {
+          el.onchange = () => {
+            const c = state.courses[Number(el.dataset.clet)];
+            c.letter = el.value;
+            const map = { A: 95, 'A-': 91, 'B+': 88, B: 85, 'B-': 81, 'C+': 78, C: 75, D: 65, F: 50 };
+            c.pct = map[el.value] ?? c.pct;
+            saveState(); render();
+          };
+        });
+        document.querySelectorAll('[data-ctr]').forEach(el => {
+          el.onclick = () => {
+            const c = state.courses[Number(el.dataset.ctr)];
+            c.tr = !c.tr;
+            saveState(); render();
+          };
+        });
+
+        document.getElementById('tabBar').innerHTML = TABS.map(t =>
+          `<button type="button" class="tab-btn ${state.activeTab === t ? 'active' : ''}" data-tab="${esc(t)}">${esc(t)}</button>`
+        ).join('');
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.onclick = () => { state.activeTab = btn.dataset.tab; saveState(); render(); };
+        });
+
+        const isCareer = ledgerView === 'career';
+        const sessions = isCareer ? state.career.priorSessions + state.season.sessions : state.season.sessions;
+        const minutes = isCareer ? state.career.priorMinutes + state.season.minutes : state.season.minutes;
+        const vcEarned = isCareer ? state.career.priorVcEarned + state.season.vcEarned : state.season.vcEarned;
+
+        document.getElementById('unitBanner').innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong>Unit 1 Active — ${esc(state.activeTab)}</strong>
+              <div class="muted">Core storage, 60 OVR floor, TR-excluded GPA, and separate ledgers are live.</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn ${!isCareer ? 'primary' : ''}" id="viewSeason">Season 1</button>
+              <button type="button" class="btn ${isCareer ? 'primary' : ''}" id="viewCareer">Career Totals</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('viewSeason').onclick = () => { ledgerView = 'season'; render(); };
+        document.getElementById('viewCareer').onclick = () => { ledgerView = 'career'; render(); };
+
+        document.getElementById('activePanel').innerHTML = `
+          <div class="grid-4">
+            <div class="kpi"><div class="muted">OVR FLOOR</div><div class="kpi-v mono">${ovr}</div></div>
+            <div class="kpi"><div class="muted">${isCareer ? 'CAREER' : 'SEASON'} SESSIONS</div><div class="kpi-v mono">${sessions}</div></div>
+            <div class="kpi"><div class="muted">${isCareer ? 'CAREER' : 'SEASON'} MINUTES</div><div class="kpi-v mono">${minutes}</div></div>
+            <div class="kpi"><div class="muted">${isCareer ? 'CAREER' : 'SEASON'} VC EARNED</div><div class="kpi-v mono" style="color:var(--gold)">${vcEarned}</div></div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn primary" id="testLogBtn">+1 Test Session (30m, +100 VC)</button>
+            <button type="button" class="btn" id="testQuantBtn">+3 Quant Pillar</button>
+          </div>
+        `;
+        document.getElementById('testLogBtn').onclick = () => {
+          state.season.sessions += 1;
+          state.season.minutes += 30;
+          state.season.vcEarned += 100;
+          state.vc += 100;
+          saveState(); render(); toast('Test session logged');
+        };
+        document.getElementById('testQuantBtn').onclick = () => {
+          state.pillars.quant = Math.min(99, state.pillars.quant + 3);
+          saveState(); render(); toast('Quant pillar +3');
+        };
+      }
+
+      document.getElementById('addCourseBtn').onclick = () => {
+        const code = prompt('Course code (e.g., ECON 410):');
+        if (!code) return;
+        state.courses.push({ code: code.trim().toUpperCase(), pct: 95, letter: 'A', credits: 3, tr: false });
+        saveState(); render(); toast('Course added');
+      };
+      document.getElementById('exportBtn').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+        a.download = 'lockin_2k27_unit1.json';
+        a.click();
+        toast('Exported JSON');
+      };
+      document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
+      document.getElementById('importInput').onchange = e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try { state = migrate(JSON.parse(r.result)); saveState(); render(); toast('Imported backup'); }
+          catch { toast('Invalid JSON file'); }
+        };
+        r.readAsText(f);
+        e.target.value = '';
+      };
+      document.getElementById('resetBtn').onclick = () => {
+        if (!confirm('Reset Unit 1 data back to 60 OVR?')) return;
+        state = defaultState();
+        saveState(); render(); toast('Reset complete');
+      };
+
+      /* === SLOT: EXTRA_SCRIPTS === */
+      render();
+    })();
+  </script>
+</body>
+</html>
