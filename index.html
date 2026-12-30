@@ -81,18 +81,15 @@
       width: 64px;
       height: 64px;
       border-radius: 12px;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid rgba(56, 189, 248, 0.4);
       background: radial-gradient(circle at 50% 25%, #1d3564, #070e20);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 900;
-      font-size: 16px;
-      color: var(--accent-2);
       flex-shrink: 0;
       overflow: hidden;
     }
-    .headshot-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .headshot-slot svg { width: 100%; height: 100%; display: block; }
     .ovr-big { font-size: 28px; font-weight: 900; line-height: 1; }
     .vc-tag { color: var(--gold); font-weight: 800; font-size: 12px; }
     .course-row {
@@ -136,7 +133,6 @@
     .btn.primary { background: #0284c7; border-color: var(--accent-2); color: #fff; }
     .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .kpi { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .kpi-v { font-size: 22px; font-weight: 900; margin-top: 3px; }
@@ -158,12 +154,12 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    /* Locker Room 3D Studio + VC Store */
+    /* Unit 2 Studio + VC Store */
     .locker-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 14px; align-items: start; }
     .studio-stage {
       background:
-        radial-gradient(ellipse 80% 45% at 50% 10%, rgba(56, 189, 248, 0.24), transparent 70%),
-        radial-gradient(ellipse 75% 20% at 50% 94%, rgba(75, 156, 211, 0.28), transparent 75%),
+        radial-gradient(ellipse 80% 45% at 50% 10%, rgba(56, 189, 248, 0.22), transparent 70%),
+        radial-gradient(ellipse 75% 20% at 50% 94%, rgba(75, 156, 211, 0.26), transparent 75%),
         linear-gradient(180deg, #0b1630 0%, #060d1f 68%, #030712 100%);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -242,7 +238,7 @@
     @media (max-width: 1080px) { .locker-grid { grid-template-columns: 1fr; } }
     @media (max-width: 900px) {
       .app { grid-template-columns: 1fr; }
-      .grid-4, .grid-3, .grid-2, .store-grid { grid-template-columns: 1fr; }
+      .grid-4, .grid-2, .store-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -255,7 +251,7 @@
       </div>
 
       <div class="card hero-row">
-        <div class="headshot-slot" id="sidebarHeadshot">2K</div>
+        <div class="headshot-slot" id="sidebarHeadshot"></div>
         <div style="min-width: 0; flex: 1;">
           <div style="display:flex; justify-content:space-between; align-items:baseline;">
             <span class="ovr-big mono" id="ovrDisplay">60</span>
@@ -268,7 +264,7 @@
       <div class="card" id="gpaCard">
         <div style="display:flex; justify-content:space-between; align-items:baseline;">
           <span class="muted">UNC GPA (TR EXCLUDED)</span>
-          <span class="muted mono" id="gpaCreditsMeta">0 cr</span>
+          <span class="muted mono" id="gpaCreditsMeta">16.5 cr</span>
         </div>
         <div class="ovr-big mono" id="gpaBig" style="font-size:22px; margin-top:4px;">—</div>
       </div>
@@ -308,7 +304,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = 'lockin_2k27_v2';
+      const STORAGE_KEY = 'lockin_2k27_v3';
       const TABS = [
         'Today', 'Quests', 'Box Score', 'Badges (64)',
         'Locker Room', 'Portfolio', 'Projects & PRs', 'Gallery', 'Accolades'
@@ -317,13 +313,13 @@
       const HAIR_SWATCHES = ['#111114', '#1b1411', '#312118', '#543521', '#784e2c', '#9c7244'];
 
       const VC_CATALOG = [
-        { id: 'tee_brown', name: '2K Starter Brown Tee', slot: 'jersey', color: '#6d4734', trim: '#3f281d', price: 0, desc: 'Free default prospect gear.' },
-        { id: 'tee_gray', name: 'Heel Practice Gray', slot: 'jersey', color: '#475569', trim: '#1e293b', price: 250, desc: 'Clean everyday practice tee.' },
+        { id: 'tee_brown', name: '2K Starter Brown Tee', slot: 'jersey', color: '#6d4734', trim: '#e7d5c9', price: 0, desc: 'Free default prospect gear.' },
+        { id: 'tee_gray', name: 'Heel Practice Gray', slot: 'jersey', color: '#475569', trim: '#e2e8f0', price: 250, desc: 'Clean everyday practice tee.' },
         { id: 'j_carolina', name: 'Carolina Blue Jersey', slot: 'jersey', color: '#4b9cd3', trim: '#ffffff', price: 500, desc: 'Signature Chapel Hill home kit.' },
         { id: 'j_navy', name: 'Midnight Navy Jersey', slot: 'jersey', color: '#172554', trim: '#4b9cd3', price: 750, desc: 'Away lockdown colorway.' },
         { id: 'j_gold', name: 'Championship Gold', slot: 'jersey', color: '#b45309', trim: '#fef08a', price: 1500, desc: 'Finals edition kit.' },
         { id: 'sh_obsidian', name: 'Obsidian Court Shorts', slot: 'shorts', color: '#0f172a', trim: '#334155', price: 0, desc: 'Default court shorts.' },
-        { id: 'sh_carolina', name: 'Carolina Trim Shorts', slot: 'shorts', color: '#1e3a5f', trim: '#4b9cd3', price: 350, desc: 'Matched stripe trim.' },
+        { id: 'sh_carolina', name: 'Carolina Trim Shorts', slot: 'shorts', color: '#1e3a5f', trim: '#4b9cd3', price: 350, desc: 'Matched UNC stripe trim.' },
         { id: 'acc_none', name: 'No Headband', slot: 'headband', color: 'none', trim: 'none', price: 0, desc: 'Clean forehead.' },
         { id: 'acc_hb_w', name: 'Pro Headband (White)', slot: 'headband', color: '#f8fafc', trim: '#cbd5e1', price: 200, desc: 'Classic 2K locker band.' },
         { id: 'acc_hb_c', name: 'Carolina Blue Headband', slot: 'headband', color: '#4b9cd3', trim: '#0ea5e9', price: 300, desc: 'Game-day band.' }
@@ -340,10 +336,10 @@
             heightIn: 73, weightLbs: 175, bodyFat: 13,
             skinTone: '#c68b59',
             hairStyle: 'messy-wavy-2ab', hairColor: '#1b1411',
-            hairVolume: 64, hairSweep: 68, facialHair: 'none',
-            jawWidth: 52, chinHeight: 50,
-            eyeSize: 52, eyeSpacing: 50, eyeTilt: 50, browThick: 55,
-            noseWidth: 48, noseLength: 52,
+            hairVolume: 62, hairSweep: 65, facialHair: 'none',
+            jawWidth: 50, chinHeight: 50,
+            eyeSize: 50, eyeSpacing: 50, eyeTilt: 50, browThick: 55,
+            noseWidth: 50, noseLength: 50,
             mouthWidth: 50, lipFull: 50
           },
           pillars: { quant: 50, academics: 50, leadership: 50, character: 50, physicals: 50, creative: 50 },
@@ -353,10 +349,10 @@
             { code: 'MATH 381', pct: 95, letter: 'A', credits: 3, tr: false },
             { code: 'STOR 155', pct: 94, letter: 'A', credits: 3, tr: false },
             { code: 'BUSI 100', pct: 96, letter: 'A', credits: 3, tr: false },
-            { code: 'ENGL 105', pct: 94, letter: 'A', credits: 3, tr: false },
+            { code: 'PLCY 110', pct: 94, letter: 'A', credits: 3, tr: false },
             { code: 'ENGL 89', pct: 95, letter: 'A', credits: 3, tr: false },
             { code: 'IDST 101', pct: 97, letter: 'A', credits: 1, tr: false },
-            { code: 'IDST 111L', pct: 97, letter: 'A', credits: 1, tr: false },
+            { code: 'IDST 111L', pct: 97, letter: 'A', credits: 0.5, tr: false },
             { code: 'ENG 111', pct: 96, letter: 'A', credits: 3, tr: true },
             { code: 'ENG 112', pct: 95, letter: 'A', credits: 3, tr: true },
             { code: 'CSC 151', pct: 95, letter: 'A', credits: 3, tr: true },
@@ -369,8 +365,7 @@
         const base = defaultState();
         if (!raw || typeof raw !== 'object') return base;
         return {
-          ...base,
-          ...raw,
+          ...base, ...raw,
           player: { ...base.player, ...(raw.player || {}) },
           equipped: { ...base.equipped, ...(raw.equipped || {}) },
           ownedItems: Array.isArray(raw.ownedItems) && raw.ownedItems.length ? raw.ownedItems : base.ownedItems,
@@ -386,10 +381,9 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           return raw ? migrate(JSON.parse(raw)) : defaultState();
-        } catch {
-          return defaultState();
-        }
+        } catch { return defaultState(); }
       })();
+
       let ledgerView = 'season';
       let lockerSubTab = 'vitals';
       let threeCtx = null;
@@ -399,19 +393,25 @@
       const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
       const getItem = id => VC_CATALOG.find(i => i.id === id) || VC_CATALOG[0];
 
+      function shadeHex(hex, percent) {
+        const clean = String(hex || '#c68b59').replace('#', '');
+        const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+        const r = clamp(((num >> 16) & 255) + Math.round(2.55 * percent), 0, 255);
+        const g = clamp(((num >> 8) & 255) + Math.round(2.55 * percent), 0, 255);
+        const b = clamp((num & 255) + Math.round(2.55 * percent), 0, 255);
+        return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+      }
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           document.getElementById('saveStatus').textContent = 'Saved locally';
-        } catch {
-          toast('Storage full — export JSON');
-        }
+        } catch { toast('Storage full — export JSON'); }
       }
 
       function toast(msg) {
         const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.add('show');
+        el.textContent = msg; el.classList.add('show');
         clearTimeout(toast._t);
         toast._t = setTimeout(() => el.classList.remove('show'), 2200);
       }
@@ -446,9 +446,9 @@
 
       function computeUncGPA() {
         const unc = state.courses.filter(c => !c.tr);
-        const totalCr = unc.reduce((s, c) => s + (Number(c.credits) || 3), 0);
+        const totalCr = unc.reduce((s, c) => s + (Number(c.credits) || 0), 0);
         if (!totalCr) return { gpa: null, credits: 0 };
-        const pts = unc.reduce((s, c) => s + pctToPts(c.pct) * (Number(c.credits) || 3), 0);
+        const pts = unc.reduce((s, c) => s + pctToPts(c.pct) * (Number(c.credits) || 0), 0);
         return { gpa: pts / totalCr, credits: totalCr };
       }
 
@@ -475,31 +475,77 @@
         if (ovr <= 60) return `60 OVR · ${vit.frame}`;
         const entries = Object.entries(state.pillars).sort((a, b) => b[1] - a[1]);
         const labels = {
-          quant: 'Sharpshooting Quant',
-          academics: 'Academic Finisher',
-          leadership: 'Floor General Operator',
-          character: 'Anchor Connector',
-          physicals: 'Two-Way Slasher',
-          creative: 'Creative Playmaker'
+          quant: 'Sharpshooting Quant', academics: 'Academic Finisher',
+          leadership: 'Floor General Operator', character: 'Anchor Connector',
+          physicals: 'Two-Way Slasher', creative: 'Creative Playmaker'
         };
         const role = entries[0][1] - entries[1][1] < 4 ? 'Two-Way Build' : (labels[entries[0][0]] || 'Two-Way Build');
         return `${vit.frame} ${role}`;
       }
 
-      function makeJerseyTexture(jerseyColor, trimColor, numberText) {
+      // === UNIT 2A: CRISP 2D SIDEBAR HEADSHOT ===
+      function render2DHeadshotSVG(av, equipped) {
+        const skin = av.skinTone || '#c68b59';
+        const skinShade = shadeHex(skin, -16);
+        const skinHi = shadeHex(skin, 12);
+        const hc = av.hairColor || '#1b1411';
+        const hcHi = shadeHex(hc, 24);
+        const jItem = getItem(equipped.jersey);
+        const hbItem = getItem(equipped.headband);
+        const jawHalf = 19 + ((av.jawWidth - 50) / 50) * 2.8;
+        const eyeSp = 8.8 + ((av.eyeSpacing - 50) / 50) * 1.8;
+        const eyeRx = 2.4 + ((av.eyeSize - 50) / 50) * 0.6;
+        const mouthW = 6.2 + ((av.mouthWidth - 50) / 50) * 1.6;
+        const lift = 6 + (av.hairVolume / 100) * 10;
+        const topY = 48 - lift;
+
+        let facial = '';
+        if (av.facialHair === 'stubble') facial = `<path d="M ${62-jawHalf+4} 78 Q 62 96 ${62+jawHalf-4} 78 Q 62 88 ${62-jawHalf+4} 78 Z" fill="${hc}" opacity="0.28"/>`;
+        else if (av.facialHair === 'short-beard') facial = `<path d="M ${62-jawHalf+3} 74 Q 62 97 ${62+jawHalf-3} 74 Q 62 86 ${62-jawHalf+3} 74 Z" fill="${hc}" opacity="0.82"/>`;
+        else if (av.facialHair === 'goatee') facial = `<path d="M 55 88 Q 62 96 69 88 Z" fill="${hc}" opacity="0.82"/>`;
+
+        const hb = hbItem && hbItem.color !== 'none'
+          ? `<rect x="40" y="51" width="44" height="6.5" rx="3" fill="${hbItem.color}" />`
+          : '';
+
+        return `<svg viewBox="0 0 124 124" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hsSkin" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stop-color="${skinHi}"/>
+              <stop offset="60%" stop-color="${skin}"/>
+              <stop offset="100%" stop-color="${skinShade}"/>
+            </linearGradient>
+          </defs>
+          <path d="M 10 124 C 18 98, 38 92, 62 92 C 86 92, 106 98, 114 124 Z" fill="${jItem.color}"/>
+          <rect x="52" y="84" width="20" height="18" rx="6" fill="${skinShade}"/>
+          <path d="M 35 55 C 33 ${topY+6}, 91 ${topY+6}, 89 55 C 90 70, 82 78, 62 78 C 42 78, 34 70, 35 55 Z" fill="${shadeHex(hc,-18)}"/>
+          <ellipse cx="40" cy="66" rx="4" ry="6.5" fill="${skinShade}"/>
+          <ellipse cx="84" cy="66" rx="4" ry="6.5" fill="${skinShade}"/>
+          <path d="M 41 56 C 41 37, 83 37, 83 56 C 83 72, ${62+jawHalf} 83, 62 90 C ${62-jawHalf} 83, 41 72, 41 56 Z" fill="url(#hsSkin)"/>
+          <path d="M ${62-eyeSp-4.5} 59 Q ${62-eyeSp} 56.5 ${62-eyeSp+4.5} 58.5" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M ${62+eyeSp-4.5} 58.5 Q ${62+eyeSp} 56.5 ${62+eyeSp+4.5} 59" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <ellipse cx="${62-eyeSp}" cy="64" rx="${eyeRx}" ry="1.8" fill="#0f172a"/>
+          <ellipse cx="${62+eyeSp}" cy="64" rx="${eyeRx}" ry="1.8" fill="#0f172a"/>
+          <path d="M 62 64 L 60.5 73 Q 62 74.5 64 73" fill="none" stroke="${skinShade}" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M ${62-mouthW} 80 Q 62 82.6 ${62+mouthW} 80" fill="none" stroke="${shadeHex(skin,-30)}" stroke-width="1.9" stroke-linecap="round"/>
+          ${facial}
+          ${hb}
+          <path d="M 38 56 C 35 ${topY-2}, 89 ${topY-2}, 86 56 C 78 44, 68 42, 62 47 C 56 42, 46 44, 38 56 Z" fill="${hc}"/>
+          <path d="M 44 ${topY+10} Q 58 ${topY+4} 70 ${topY+10}" fill="none" stroke="${hcHi}" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+        </svg>`;
+      }
+
+      // === UNIT 2B: STYLIZED ROTATABLE 3D FIGURE ===
+      function makeJerseyBadgeTexture(jerseyColor, trimColor, numberText) {
         const c = document.createElement('canvas');
-        c.width = 512; c.height = 512;
+        c.width = 256; c.height = 256;
         const g = c.getContext('2d');
-        g.fillStyle = jerseyColor;
-        g.fillRect(0, 0, 512, 512);
-        g.fillStyle = trimColor;
-        g.fillRect(0, 0, 512, 28);
-        g.fillRect(0, 484, 512, 28);
+        g.clearRect(0, 0, 256, 256);
         g.fillStyle = trimColor === jerseyColor ? '#ffffff' : trimColor;
-        g.font = '900 175px system-ui, sans-serif';
+        g.font = '900 160px system-ui, sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillText(String(numberText || '27').slice(0, 3), 256, 250);
+        g.fillText(String(numberText || '27').slice(0, 3), 128, 128);
         const tex = new THREE.CanvasTexture(c);
         tex.needsUpdate = true;
         return tex;
@@ -515,117 +561,162 @@
         const wNorm = (clamp(Number(av.weightLbs), 120, 260) - 120) / 140;
         const bfNorm = (clamp(Number(av.bodyFat), 6, 30) - 6) / 24;
 
-        const skinMat = new THREE.MeshStandardMaterial({ color: av.skinTone, roughness: 0.56, metalness: 0.04 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: av.skinTone, roughness: 0.52, metalness: 0.05 });
         const hairMat = new THREE.MeshStandardMaterial({ color: av.hairColor, roughness: 0.85, metalness: 0.02 });
-        const jerseyMat = new THREE.MeshStandardMaterial({ map: makeJerseyTexture(jItem.color, jItem.trim, player.jersey), roughness: 0.65 });
+        const jerseyMat = new THREE.MeshStandardMaterial({ color: jItem.color, roughness: 0.62, metalness: 0.06 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: jItem.trim, roughness: 0.5 });
         const shortsMat = new THREE.MeshStandardMaterial({ color: sItem.color, roughness: 0.72 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.4 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.38 });
         const soleMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.9 });
 
-        const torsoW = 0.76 + wNorm * 0.24 + (1 - bfNorm) * 0.04;
-        const waistW = 0.62 + wNorm * 0.22 + bfNorm * 0.18;
-        const armR = 0.13 + wNorm * 0.045 + bfNorm * 0.02;
-        const legR = 0.165 + wNorm * 0.05 + bfNorm * 0.02;
+        const torsoScaleX = 0.92 + wNorm * 0.22 + (1 - bfNorm) * 0.06;
+        const waistScaleX = 0.78 + wNorm * 0.20 + bfNorm * 0.16;
+        const limbR = 0.125 + wNorm * 0.038 + bfNorm * 0.015;
 
-        [-0.22, 0.22].forEach(x => {
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.44), shoeMat);
-          shoe.position.set(x, 0.08, 0.08);
-          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.045, 0.46), soleMat);
+        // Sneakers + Athletic Legs
+        [-0.21, 0.21].forEach(x => {
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.42), shoeMat);
+          shoe.position.set(x, 0.09, 0.08);
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.045, 0.44), soleMat);
           sole.position.set(x, 0.022, 0.08);
-          root.add(shoe, sole);
-
-          const calf = new THREE.Mesh(new THREE.CylinderGeometry(legR * 0.82, legR * 0.66, 0.95, 20), skinMat);
-          calf.position.set(x, 0.62, 0);
-          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(legR * 1.05, legR * 0.9, 0.82, 20), shortsMat);
-          thigh.position.set(x, 1.48, 0);
-          root.add(calf, thigh);
+          const ankle = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 0.72, limbR * 0.68, 0.22, 18), shoeMat);
+          ankle.position.set(x, 0.25, 0);
+          const calf = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 0.92, limbR * 0.7, 0.88, 20), skinMat);
+          calf.position.set(x, 0.76, 0);
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 1.15, limbR * 0.94, 0.78, 20), shortsMat);
+          thigh.position.set(x, 1.54, 0);
+          root.add(shoe, sole, ankle, calf, thigh);
         });
 
-        const shorts = new THREE.Mesh(new THREE.CylinderGeometry(waistW * 0.76, waistW * 0.82, 0.56, 24), shortsMat);
-        shorts.position.set(0, 1.98, 0);
-        shorts.scale.set(1.05, 1, 0.72);
+        // Contoured Shorts
+        const shortsPts = [
+          new THREE.Vector2(0.01, 0.0),
+          new THREE.Vector2(0.46 * waistScaleX, 0.0),
+          new THREE.Vector2(0.43 * waistScaleX, 0.34),
+          new THREE.Vector2(0.39 * waistScaleX, 0.56),
+          new THREE.Vector2(0.01, 0.56)
+        ];
+        const shorts = new THREE.Mesh(new THREE.LatheGeometry(shortsPts, 28), shortsMat);
+        shorts.scale.set(1.06, 1, 0.72);
+        shorts.position.set(0, 1.78, 0);
         root.add(shorts);
 
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(torsoW * 0.76, waistW * 0.68, 1.24, 28), jerseyMat);
-        torso.position.set(0, 2.86, 0);
+        // Athletic V-Taper Torso (LatheGeometry — no soup can!)
+        const torsoPts = [
+          new THREE.Vector2(0.01, 0.0),
+          new THREE.Vector2(0.39 * waistScaleX, 0.0),
+          new THREE.Vector2(0.42 * waistScaleX, 0.35),
+          new THREE.Vector2(0.51 * torsoScaleX, 0.82),
+          new THREE.Vector2(0.54 * torsoScaleX, 1.10),
+          new THREE.Vector2(0.34 * torsoScaleX, 1.24),
+          new THREE.Vector2(0.01, 1.24)
+        ];
+        const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 32), jerseyMat);
         torso.scale.set(1.05, 1, 0.68);
-        torso.rotation.y = Math.PI * 0.5;
+        torso.position.set(0, 2.30, 0);
         root.add(torso);
 
+        // Collar trim
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 10, 28), trimMat);
+        collar.rotation.x = Math.PI * 0.5;
+        collar.position.set(0, 3.53, 0.01);
+        root.add(collar);
+
+        // Front Jersey Number Decal (always centered on chest)
+        const badgeTex = makeJerseyBadgeTexture(jItem.color, jItem.trim, player.jersey);
+        const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
+        const frontNum = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), badgeMat);
+        frontNum.position.set(0, 2.94, 0.365 * torsoScaleX * 0.96);
+        root.add(frontNum);
+        const backNum = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), badgeMat);
+        backNum.position.set(0, 2.94, -0.365 * torsoScaleX * 0.96);
+        backNum.rotation.y = Math.PI;
+        root.add(backNum);
+
+        // Shoulders & Arms
         [-1, 1].forEach(side => {
-          const sx = side * (torsoW * 0.82 + 0.06);
-          const shoulder = new THREE.Mesh(new THREE.SphereGeometry(armR * 1.22, 20, 16), skinMat);
-          shoulder.position.set(sx, 3.36, 0);
-          const upper = new THREE.Mesh(new THREE.CylinderGeometry(armR * 1.02, armR * 0.86, 0.72, 18), skinMat);
-          upper.position.set(sx + side * 0.08, 2.95, 0);
+          const sx = side * (0.54 * torsoScaleX + 0.04);
+          const deltoid = new THREE.Mesh(new THREE.SphereGeometry(limbR * 1.25, 20, 16), skinMat);
+          deltoid.position.set(sx, 3.32, 0);
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 1.0, limbR * 0.84, 0.68, 18), skinMat);
+          upper.position.set(sx + side * 0.09, 2.92, 0);
           upper.rotation.z = side * 0.14;
-          const fore = new THREE.Mesh(new THREE.CylinderGeometry(armR * 0.84, armR * 0.66, 0.68, 18), skinMat);
-          fore.position.set(sx + side * 0.14, 2.32, 0.04);
+          const elbow = new THREE.Mesh(new THREE.SphereGeometry(limbR * 0.84, 14, 12), skinMat);
+          elbow.position.set(sx + side * 0.14, 2.58, 0.02);
+          const fore = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 0.8, limbR * 0.62, 0.64, 18), skinMat);
+          fore.position.set(sx + side * 0.16, 2.26, 0.05);
           fore.rotation.z = side * 0.04;
-          const hand = new THREE.Mesh(new THREE.SphereGeometry(armR * 0.72, 14, 12), skinMat);
-          hand.position.set(sx + side * 0.16, 1.94, 0.06);
-          root.add(shoulder, upper, fore, hand);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(limbR * 0.7, 14, 12), skinMat);
+          hand.position.set(sx + side * 0.17, 1.9, 0.07);
+          root.add(deltoid, upper, elbow, fore, hand);
         });
 
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.34, 20), skinMat);
-        neck.position.set(0, 3.58, 0);
+        // Neck
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.34, 20), skinMat);
+        neck.position.set(0, 3.60, 0);
         root.add(neck);
 
+        // Head Group (flattering morph ranges)
         const headGroup = new THREE.Group();
         headGroup.position.set(0, 4.02, 0.02);
 
-        const jawW = 0.88 + (av.jawWidth / 100) * 0.24 + bfNorm * 0.08;
-        const chinH = 0.92 + (av.chinHeight / 100) * 0.20;
-        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.36, 32, 24), skinMat);
-        cranium.scale.set(0.95, 1.08, 0.98);
+        const jawScale = 0.90 + (av.jawWidth / 100) * 0.16 + bfNorm * 0.04;
+        const chinScale = 0.94 + (av.chinHeight / 100) * 0.12;
+
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.355, 32, 24), skinMat);
+        cranium.scale.set(0.95, 1.08, 0.96);
         headGroup.add(cranium);
 
-        const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18), skinMat);
-        jaw.position.set(0, -0.17 - (chinH - 1) * 0.12, 0.05);
-        jaw.scale.set(jawW, 0.88 * chinH, 0.9);
+        const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.255, 24, 18), skinMat);
+        jaw.position.set(0, -0.17, 0.055);
+        jaw.scale.set(jawScale, 0.86 * chinScale, 0.88);
         headGroup.add(jaw);
 
-        [-0.34, 0.34].forEach(ex => {
-          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), skinMat);
-          ear.scale.set(0.45, 1.1, 0.65);
-          ear.position.set(ex, 0, -0.02);
+        [-0.33, 0.33].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), skinMat);
+          ear.scale.set(0.45, 1.05, 0.65);
+          ear.position.set(ex, 0.0, -0.01);
           headGroup.add(ear);
         });
 
-        const eyeSp = 0.105 + (av.eyeSpacing / 100) * 0.055;
-        const eyeSz = 0.032 + (av.eyeSize / 100) * 0.018;
-        const eyeTilt = ((av.eyeTilt - 50) / 50) * 0.22;
-        const browT = 0.014 + (av.browThick / 100) * 0.018;
-        const scleraMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.2 });
+        // Eyes & Brows
+        const eyeSp = 0.11 + (av.eyeSpacing / 100) * 0.032;
+        const eyeSz = 0.028 + (av.eyeSize / 100) * 0.010;
+        const eyeTilt = ((av.eyeTilt - 50) / 50) * 0.14;
+        const browT = 0.012 + (av.browThick / 100) * 0.012;
+        const scleraMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 });
         const irisMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.15 });
 
         [-1, 1].forEach(side => {
           const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeSz, 14, 12), scleraMat);
-          eye.position.set(side * eyeSp, 0.06, 0.305);
-          eye.scale.set(1.25, 0.78, 0.55);
+          eye.position.set(side * eyeSp, 0.055, 0.305);
+          eye.scale.set(1.25, 0.72, 0.5);
           const iris = new THREE.Mesh(new THREE.SphereGeometry(eyeSz * 0.55, 12, 10), irisMat);
-          iris.position.set(side * eyeSp, 0.06, 0.328);
-          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.115, browT, 0.03), hairMat);
-          brow.position.set(side * eyeSp, 0.135, 0.315);
+          iris.position.set(side * eyeSp, 0.055, 0.324);
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.105, browT, 0.026), hairMat);
+          brow.position.set(side * eyeSp, 0.125, 0.312);
           brow.rotation.z = side * -eyeTilt;
           headGroup.add(eye, iris, brow);
         });
 
-        const noseW = 0.038 + (av.noseWidth / 100) * 0.032;
-        const noseL = 0.12 + (av.noseLength / 100) * 0.08;
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.9, noseL, 0.08), skinMat);
-        bridge.position.set(0, -0.015, 0.335);
-        bridge.rotation.x = 0.2;
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(noseW * 0.72, 14, 12), skinMat);
-        tip.position.set(0, -0.075 - (noseL - 0.16) * 0.25, 0.365);
+        // Nose
+        const noseW = 0.034 + (av.noseWidth / 100) * 0.018;
+        const noseL = 0.12 + (av.noseLength / 100) * 0.05;
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.85, noseL, 0.07), skinMat);
+        bridge.position.set(0, -0.015, 0.328);
+        bridge.rotation.x = 0.18;
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(noseW * 0.7, 14, 12), skinMat);
+        tip.position.set(0, -0.075, 0.352);
         headGroup.add(bridge, tip);
 
-        const mouthW = 0.11 + (av.mouthWidth / 100) * 0.065;
-        const lipF = 0.014 + (av.lipFull / 100) * 0.018;
-        const mouth = new THREE.Mesh(new THREE.BoxGeometry(mouthW, lipF, 0.035), new THREE.MeshStandardMaterial({ color: '#7c3f3f', roughness: 0.55 }));
-        mouth.position.set(0, -0.185, 0.325);
+        // Mouth
+        const mouthW = 0.095 + (av.mouthWidth / 100) * 0.035;
+        const lipF = 0.012 + (av.lipFull / 100) * 0.012;
+        const mouth = new THREE.Mesh(new THREE.BoxGeometry(mouthW, lipF, 0.03), new THREE.MeshStandardMaterial({ color: '#7c3f3f', roughness: 0.55 }));
+        mouth.position.set(0, -0.18, 0.318);
         headGroup.add(mouth);
 
+        // Facial Hair
         if (av.facialHair !== 'none') {
           const fhMat = new THREE.MeshStandardMaterial({
             color: av.hairColor, roughness: 0.9,
@@ -633,45 +724,47 @@
             opacity: av.facialHair === 'stubble' ? 0.35 : 0.9
           });
           if (av.facialHair === 'goatee') {
-            const g = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), fhMat);
-            g.scale.set(1.05, 0.85, 0.45);
-            g.position.set(0, -0.255, 0.285);
+            const g = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 12), fhMat);
+            g.scale.set(1.05, 0.82, 0.45);
+            g.position.set(0, -0.25, 0.275);
             headGroup.add(g);
           } else {
-            const b = new THREE.Mesh(new THREE.SphereGeometry(0.275, 20, 16), fhMat);
-            b.scale.set(jawW * 1.02, 0.72, 0.88);
-            b.position.set(0, -0.21, 0.065);
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.262, 20, 16), fhMat);
+            b.scale.set(jawScale * 1.01, 0.68, 0.86);
+            b.position.set(0, -0.205, 0.068);
             headGroup.add(b);
           }
         }
 
+        // Headband (from VC Store)
         if (hbItem && hbItem.color !== 'none') {
-          const hb = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.038, 12, 36), new THREE.MeshStandardMaterial({ color: hbItem.color, roughness: 0.75 }));
+          const hb = new THREE.Mesh(new THREE.TorusGeometry(0.352, 0.034, 12, 36), new THREE.MeshStandardMaterial({ color: hbItem.color, roughness: 0.72 }));
           hb.rotation.x = Math.PI * 0.5;
-          hb.position.set(0, 0.175, 0.01);
+          hb.position.set(0, 0.165, 0.01);
           headGroup.add(hb);
         }
 
-        const vol = 0.78 + (av.hairVolume / 100) * 0.55;
-        const sweep = ((av.hairSweep - 50) / 50) * 0.12;
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.378, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-        cap.position.set(0, 0.04, -0.01);
+        // Anchored 3D Hair
+        const vol = 0.85 + (av.hairVolume / 100) * 0.42;
+        const sweep = ((av.hairSweep - 50) / 50) * 0.09;
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.368, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
+        cap.position.set(0, 0.05, -0.015);
         headGroup.add(cap);
 
         if (av.hairStyle !== 'short-athletic') {
-          const waves = av.hairStyle === 'classic-taper' ? 4 : av.hairStyle === 'swept-flow-2b' ? 8 : 6;
+          const waves = av.hairStyle === 'classic-taper' ? 4 : av.hairStyle === 'swept-flow-2b' ? 7 : 5;
           for (let i = 0; i < waves; i++) {
             const t = (i / Math.max(1, waves - 1)) - 0.5;
-            const clump = new THREE.Mesh(new THREE.SphereGeometry(0.115 * vol, 14, 12), hairMat);
-            clump.position.set(t * 0.42 + sweep, 0.34 + (0.04 * vol) - Math.abs(t) * 0.08, 0.08 + (1 - Math.abs(t)) * 0.11);
-            clump.scale.set(1.15, 0.65 * vol, 1.25);
-            clump.rotation.z = -t * 0.45 + sweep;
+            const clump = new THREE.Mesh(new THREE.SphereGeometry(0.105 * vol, 14, 12), hairMat);
+            clump.position.set(t * 0.36 + sweep, 0.33 + 0.03 * vol - Math.abs(t) * 0.06, 0.06 + (1 - Math.abs(t)) * 0.10);
+            clump.scale.set(1.15, 0.58 * vol, 1.2);
+            clump.rotation.z = -t * 0.4 + sweep;
             headGroup.add(clump);
           }
         }
 
         root.add(headGroup);
-        root.scale.set(1, 0.88 + hNorm * 0.24, 1);
+        root.scale.set(1, 0.90 + hNorm * 0.20, 1);
         return root;
       }
 
@@ -685,10 +778,10 @@
         const h = container.clientHeight || 430;
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
-        camera.position.set(0, 2.75, 8.3);
+        camera.position.set(0, 2.7, 8.2);
         camera.lookAt(0, 2.25, 0);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(w, h);
         container.innerHTML = '';
@@ -699,11 +792,11 @@
         hint.textContent = 'Drag to rotate 360° · Double-click to reset';
         container.appendChild(hint);
 
-        scene.add(new THREE.AmbientLight('#b8d4ff', 0.65));
+        scene.add(new THREE.AmbientLight('#c7dcff', 0.72));
         const keyLight = new THREE.DirectionalLight('#ffffff', 1.35);
         keyLight.position.set(4, 7, 6);
         scene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight('#38bdf8', 0.9);
+        const rimLight = new THREE.DirectionalLight('#38bdf8', 0.95);
         rimLight.position.set(-5, 5, -4);
         scene.add(rimLight);
 
@@ -741,20 +834,11 @@
         }
         animate();
 
-        function syncHeadshot() {
-          try {
-            const url = renderer.domElement.toDataURL('image/png');
-            document.getElementById('sidebarHeadshot').innerHTML = `<img src="${url}" alt="3D MyPLAYER" />`;
-          } catch {}
-        }
-        setTimeout(syncHeadshot, 140);
-
         threeCtx = {
           rebuild() {
             scene.remove(playerGroup);
             playerGroup = build3DPlayerGroup(state.avatar, state.player, state.equipped);
             scene.add(playerGroup);
-            setTimeout(syncHeadshot, 70);
           },
           dispose() {
             cancelAnimationFrame(animId);
@@ -773,7 +857,7 @@
           <div class="locker-grid">
             <div class="studio-stage">
               <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-                <span class="muted" style="font-weight:800;">UNIT 2 · ROTATABLE 3D STUDIO</span>
+                <span class="muted" style="font-weight:800;">UNIT 2B · ROTATABLE 3D STUDIO</span>
                 <span class="vc-tag mono">${esc(vit.frame)}</span>
               </div>
               <div class="three-viewport" id="threeViewport"></div>
@@ -785,10 +869,10 @@
             </div>
             <div style="display:flex;flex-direction:column;gap:12px;">
               <div class="subtabs">
-                <button type="button" class="subtab ${lockerSubTab==='vitals'?'active':''}" data-ltab="vitals">Vitals & Body</button>
-                <button type="button" class="subtab ${lockerSubTab==='face'?'active':''}" data-ltab="face">Face Sculpt (2K)</button>
-                <button type="button" class="subtab ${lockerSubTab==='hair'?'active':''}" data-ltab="hair">Hair & Skin</button>
-                <button type="button" class="subtab ${lockerSubTab==='store'?'active':''}" data-ltab="store">VC Store (${state.vc.toLocaleString()} VC)</button>
+                <button type="button" class="subtab ${lockerSubTab==='vitals'?'active':''}" data-ltab="vitals">2A · Vitals</button>
+                <button type="button" class="subtab ${lockerSubTab==='face'?'active':''}" data-ltab="face">2B · Face Sculpt</button>
+                <button type="button" class="subtab ${lockerSubTab==='hair'?'active':''}" data-ltab="hair">2B · Hair & Skin</button>
+                <button type="button" class="subtab ${lockerSubTab==='store'?'active':''}" data-ltab="store">2C · VC Store (${state.vc.toLocaleString()} VC)</button>
               </div>
               <div id="lockerSubBody"></div>
             </div>
@@ -804,6 +888,8 @@
           document.getElementById('vSpd').textContent = v.speed;
           document.getElementById('vVert').textContent = v.vertical;
           document.getElementById('vcDisplay').textContent = `${state.vc.toLocaleString()} VC`;
+          document.getElementById('sidebarHeadshot').innerHTML = render2DHeadshotSVG(state.avatar, state.equipped);
+          document.getElementById('archetypeDisplay').textContent = computeArchetype(computeOVR());
           if (threeCtx) threeCtx.rebuild();
           saveState();
         }
@@ -916,6 +1002,7 @@
         const ovr = computeOVR();
         const { gpa, credits } = computeUncGPA();
 
+        document.getElementById('sidebarHeadshot').innerHTML = render2DHeadshotSVG(state.avatar, state.equipped);
         document.getElementById('ovrDisplay').textContent = ovr;
         document.getElementById('vcDisplay').textContent = `${state.vc.toLocaleString()} VC`;
         document.getElementById('archetypeDisplay').textContent = computeArchetype(ovr);
@@ -924,7 +1011,7 @@
 
         document.getElementById('courseList').innerHTML = state.courses.map((c, i) => `
           <div class="course-row">
-            <span title="${esc(c.code)}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">${esc(c.code)}</span>
+            <span title="${esc(c.code)} (${c.credits} cr)" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">${esc(c.code)}</span>
             <input type="number" min="0" max="100" value="${c.pct}" data-cpct="${i}" />
             <select data-clet="${i}">
               ${['A','A-','B+','B','B-','C+','C','C-','D','F'].map(l => `<option ${c.letter === l ? 'selected' : ''}>${l}</option>`).join('')}
@@ -969,8 +1056,8 @@
         document.getElementById('unitBanner').innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <strong>Units 1–2 Active — ${esc(state.activeTab)}</strong>
-              <div class="muted">Core GPA/OVR engine, 3D rotatable MyPLAYER, face morphing, and VC Store live.</div>
+              <strong>Units 1 · 2A · 2B · 2C Active — ${esc(state.activeTab)}</strong>
+              <div class="muted">16.5 UNC credits (PLCY 110), 2D sidebar headshot, rotatable 3D figure, and VC Store.</div>
             </div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn ${!isCareer ? 'primary' : ''}" id="viewSeason">Season 1</button>
@@ -1016,7 +1103,8 @@
       document.getElementById('addCourseBtn').onclick = () => {
         const code = prompt('Course code (e.g., ECON 410):');
         if (!code) return;
-        state.courses.push({ code: code.trim().toUpperCase(), pct: 95, letter: 'A', credits: 3, tr: false });
+        const cr = Number(prompt('Credits (e.g., 3, 1, 0.5):', '3')) || 3;
+        state.courses.push({ code: code.trim().toUpperCase(), pct: 95, letter: 'A', credits: cr, tr: false });
         saveState(); render(); toast('Course added');
       };
       document.getElementById('exportBtn').onclick = () => {
