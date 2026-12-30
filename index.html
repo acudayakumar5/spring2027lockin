@@ -4,242 +4,48 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LOCK IN 2K27 — Season 1: Spring 2027</title>
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <style>
     :root {
-      --bg: #050914;
-      --bg-elev: #0b1326;
-      --card: #101b36;
-      --card-2: #162447;
-      --border: rgba(148, 184, 255, 0.18);
-      --text: #eef4ff;
-      --muted: #93a9cc;
-      --accent: #4b9cd3;
-      --accent-2: #38bdf8;
-      --gold: #f59e0b;
-      --green: #22c55e;
-      --danger: #f43f5e;
+      --bg: #050914; --bg-elev: #0b1326; --card: #101b36; --card-2: #162447;
+      --border: rgba(148, 184, 255, 0.18); --text: #eef4ff; --muted: #93a9cc;
+      --accent: #4b9cd3; --accent-2: #38bdf8; --gold: #f59e0b; --green: #22c55e; --danger: #f43f5e;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 13.5px;
-    }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13.5px; }
     button, input, select { font-family: inherit; color: inherit; }
     .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
-    .sidebar {
-      background: var(--bg-elev);
-      border-right: 1px solid var(--border);
-      padding: 16px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-    }
+    .sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
     .main { display: flex; flex-direction: column; min-width: 0; }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(11, 19, 38, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .topbar { position: sticky; top: 0; z-index: 20; background: rgba(11,19,38,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: rgba(75, 156, 211, 0.22);
-      border-color: var(--accent-2);
-      color: #fff;
-    }
+    .tab-btn { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .tab-btn.active { background: rgba(75,156,211,0.22); border-color: var(--accent-2); color: #fff; }
     .content { padding: 18px; display: flex; flex-direction: column; gap: 14px; max-width: 1240px; width: 100%; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
     .muted { color: var(--muted); font-size: 12px; }
     .mono { font-variant-numeric: tabular-nums; }
     .hero-row { display: flex; gap: 12px; align-items: center; }
-    .headshot-slot {
-      width: 64px;
-      height: 64px;
-      border-radius: 12px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: radial-gradient(circle at 50% 25%, #1d3564, #070e20);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
+    .headshot-slot { width: 64px; height: 64px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.4); background: radial-gradient(circle at 50% 25%, #1d3564, #070e20); display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--accent-2); flex-shrink: 0; overflow: hidden; }
     .headshot-slot svg { width: 100%; height: 100%; display: block; }
     .ovr-big { font-size: 28px; font-weight: 900; line-height: 1; }
     .vc-tag { color: var(--gold); font-weight: 800; font-size: 12px; }
-    .course-row {
-      display: grid;
-      grid-template-columns: 1fr 48px 46px 40px;
-      gap: 5px;
-      align-items: center;
-      padding: 5px 0;
-      border-bottom: 1px solid rgba(148, 184, 255, 0.08);
-      font-size: 12px;
-    }
+    .course-row { display: grid; grid-template-columns: 1fr 48px 46px 40px; gap: 5px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(148,184,255,0.08); font-size: 12px; }
     .course-row:last-child { border-bottom: none; }
-    .course-row input, .course-row select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 3px 4px;
-      font-size: 11px;
-      text-align: center;
-      width: 100%;
-    }
-    .tr-btn {
-      font-size: 10px;
-      font-weight: 800;
-      border-radius: 5px;
-      padding: 3px 0;
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .tr-btn.unc { background: rgba(75, 156, 211, 0.2); color: var(--accent-2); }
-    .tr-btn.tr { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
-    .btn {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .course-row input, .course-row select { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 3px 4px; font-size: 11px; text-align: center; width: 100%; }
+    .tr-btn { font-size: 10px; font-weight: 800; border-radius: 5px; padding: 3px 0; border: 1px solid var(--border); cursor: pointer; }
+    .tr-btn.unc { background: rgba(75,156,211,0.2); color: var(--accent-2); }
+    .tr-btn.tr { background: rgba(148,163,184,0.14); color: var(--muted); }
+    .btn { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .btn.primary { background: #0284c7; border-color: var(--accent-2); color: #fff; }
-    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .btn.danger { background: rgba(244,63,94,0.16); border-color: rgba(244,63,94,0.45); color: #fda4af; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .kpi { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .kpi-v { font-size: 22px; font-weight: 900; margin-top: 3px; }
-    .toast {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      background: var(--card-2);
-      border: 1px solid var(--accent-2);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 700;
-      font-size: 12px;
-      opacity: 0;
-      transform: translateY(8px);
-      transition: 0.2s;
-      pointer-events: none;
-      z-index: 99;
-    }
+    .toast { position: fixed; right: 16px; bottom: 16px; background: var(--card-2); border: 1px solid var(--accent-2); border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 12px; opacity: 0; transform: translateY(8px); transition: 0.2s; pointer-events: none; z-index: 99; }
     .toast.show { opacity: 1; transform: translateY(0); }
-
-    /* Unit 2 Studio + VC Store */
-    .locker-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 14px; align-items: start; }
-    .studio-stage {
-      background:
-        radial-gradient(ellipse 80% 45% at 50% 10%, rgba(56, 189, 248, 0.22), transparent 70%),
-        radial-gradient(ellipse 75% 20% at 50% 94%, rgba(75, 156, 211, 0.26), transparent 75%),
-        linear-gradient(180deg, #0b1630 0%, #060d1f 68%, #030712 100%);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .three-viewport {
-      width: 100%;
-      height: 430px;
-      border-radius: 11px;
-      overflow: hidden;
-      position: relative;
-      cursor: grab;
-      touch-action: none;
-    }
-    .three-viewport:active { cursor: grabbing; }
-    .three-hint {
-      position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(5, 9, 20, 0.72);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px 10px;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--muted);
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .subtab {
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .subtab.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent-2); color: #fff; }
-    .vitals-strip { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .vital-box { background: rgba(5, 9, 20, 0.78); border: 1px solid var(--border); border-radius: 9px; padding: 8px; text-align: center; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label {
-      font-size: 11px; font-weight: 700; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.05em;
-      display: flex; justify-content: space-between;
-    }
-    .input, .select {
-      background: var(--bg); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 9px; font-size: 12.5px; width: 100%;
-    }
-    .range { width: 100%; accent-color: var(--accent-2); cursor: pointer; }
-    .swatches { display: flex; gap: 7px; flex-wrap: wrap; }
-    .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); cursor: pointer; }
-    .swatch.active { border-color: var(--accent-2); box-shadow: 0 0 0 2px rgba(56,189,248,0.35); transform: scale(1.08); }
-    .store-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .store-item {
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .store-item.equipped { border-color: var(--green); box-shadow: 0 0 0 1px rgba(34,197,94,0.35); }
-    .store-swatch { width: 100%; height: 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14); }
-
-    @media (max-width: 1080px) { .locker-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 900px) {
-      .app { grid-template-columns: 1fr; }
-      .grid-4, .grid-2, .store-grid { grid-template-columns: 1fr; }
-    }
+    /* === SLOT: EXTRA_STYLES === */
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -249,9 +55,8 @@
         <div class="muted">SEASON 1 · SPRING 2027</div>
         <h2 style="margin: 2px 0 0; font-size: 18px;">LOCK IN 2K27</h2>
       </div>
-
       <div class="card hero-row">
-        <div class="headshot-slot" id="sidebarHeadshot"></div>
+        <div class="headshot-slot" id="sidebarHeadshot">2K</div>
         <div style="min-width: 0; flex: 1;">
           <div style="display:flex; justify-content:space-between; align-items:baseline;">
             <span class="ovr-big mono" id="ovrDisplay">60</span>
@@ -260,7 +65,6 @@
           <div class="muted" id="archetypeDisplay" style="margin-top:4px;">60 OVR Prospect</div>
         </div>
       </div>
-
       <div class="card" id="gpaCard">
         <div style="display:flex; justify-content:space-between; align-items:baseline;">
           <span class="muted">UNC GPA (TR EXCLUDED)</span>
@@ -268,7 +72,6 @@
         </div>
         <div class="ovr-big mono" id="gpaBig" style="font-size:22px; margin-top:4px;">—</div>
       </div>
-
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <strong style="font-size:12px;">Courses (TR Excluded)</strong>
@@ -276,7 +79,6 @@
         </div>
         <div id="courseList"></div>
       </div>
-
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:auto;">
         <button class="btn" id="exportBtn" type="button">Export</button>
         <button class="btn" id="importBtn" type="button">Import</button>
@@ -299,47 +101,29 @@
       </main>
     </div>
   </div>
-
   <div class="toast" id="toast"></div>
 
   <script>
-    (() => {
-      const STORAGE_KEY = 'lockin_2k27_v3';
-      const TABS = [
-        'Today', 'Quests', 'Box Score', 'Badges (64)',
-        'Locker Room', 'Portfolio', 'Projects & PRs', 'Gallery', 'Accolades'
-      ];
-      const SKIN_SWATCHES = ['#f5d5be', '#e5b899', '#d29e76', '#c68b59', '#a66d43', '#84502e', '#5e361e'];
-      const HAIR_SWATCHES = ['#111114', '#1b1411', '#312118', '#543521', '#784e2c', '#9c7244'];
-
-      const VC_CATALOG = [
-        { id: 'tee_brown', name: '2K Starter Brown Tee', slot: 'jersey', color: '#6d4734', trim: '#e7d5c9', price: 0, desc: 'Free default prospect gear.' },
-        { id: 'tee_gray', name: 'Heel Practice Gray', slot: 'jersey', color: '#475569', trim: '#e2e8f0', price: 250, desc: 'Clean everyday practice tee.' },
-        { id: 'j_carolina', name: 'Carolina Blue Jersey', slot: 'jersey', color: '#4b9cd3', trim: '#ffffff', price: 500, desc: 'Signature Chapel Hill home kit.' },
-        { id: 'j_navy', name: 'Midnight Navy Jersey', slot: 'jersey', color: '#172554', trim: '#4b9cd3', price: 750, desc: 'Away lockdown colorway.' },
-        { id: 'j_gold', name: 'Championship Gold', slot: 'jersey', color: '#b45309', trim: '#fef08a', price: 1500, desc: 'Finals edition kit.' },
-        { id: 'sh_obsidian', name: 'Obsidian Court Shorts', slot: 'shorts', color: '#0f172a', trim: '#334155', price: 0, desc: 'Default court shorts.' },
-        { id: 'sh_carolina', name: 'Carolina Trim Shorts', slot: 'shorts', color: '#1e3a5f', trim: '#4b9cd3', price: 350, desc: 'Matched UNC stripe trim.' },
-        { id: 'acc_none', name: 'No Headband', slot: 'headband', color: 'none', trim: 'none', price: 0, desc: 'Clean forehead.' },
-        { id: 'acc_hb_w', name: 'Pro Headband (White)', slot: 'headband', color: '#f8fafc', trim: '#cbd5e1', price: 200, desc: 'Classic 2K locker band.' },
-        { id: 'acc_hb_c', name: 'Carolina Blue Headband', slot: 'headband', color: '#4b9cd3', trim: '#0ea5e9', price: 300, desc: 'Game-day band.' }
-      ];
-
-      function defaultState() {
+    window.LockIn = {
+      STORAGE_KEY: 'lockin_2k27_reset_v1',
+      TABS: ['Today', 'Quests', 'Box Score', 'Badges (64)', 'Locker Room', 'Portfolio', 'Projects & PRs', 'Gallery', 'Accolades'],
+      ledgerView: 'season',
+      clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+      esc: s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])),
+      fmtHeight: i => `${Math.floor(i / 12)}'${i % 12}"`,
+      defaultState() {
         return {
-          activeTab: 'Locker Room',
+          activeTab: 'Today',
           vc: 1000,
           player: { name: 'MYPLAYER', jersey: '27' },
           ownedItems: ['tee_brown', 'sh_obsidian', 'acc_none'],
           equipped: { jersey: 'tee_brown', shorts: 'sh_obsidian', headband: 'acc_none' },
           avatar: {
             heightIn: 73, weightLbs: 175, bodyFat: 13,
-            skinTone: '#c68b59',
-            hairStyle: 'messy-wavy-2ab', hairColor: '#1b1411',
-            hairVolume: 62, hairSweep: 65, facialHair: 'none',
-            jawWidth: 50, chinHeight: 50,
-            eyeSize: 50, eyeSpacing: 50, eyeTilt: 50, browThick: 55,
-            noseWidth: 50, noseLength: 50,
+            skinTone: '#c68b59', hairStyle: 'messy-wavy-2ab', hairColor: '#1b1411',
+            hairVolume: 68, hairSweep: 65, facialHair: 'none',
+            jawWidth: 50, chinHeight: 50, eyeSize: 50, eyeSpacing: 50,
+            eyeTilt: 50, browThick: 55, noseWidth: 50, noseLength: 50,
             mouthWidth: 50, lipFull: 50
           },
           pillars: { quant: 50, academics: 50, leadership: 50, character: 50, physicals: 50, creative: 50 },
@@ -359,776 +143,176 @@
             { code: 'CSC 249', pct: 94, letter: 'A', credits: 3, tr: true }
           ]
         };
-      }
-
-      function migrate(raw) {
-        const base = defaultState();
-        if (!raw || typeof raw !== 'object') return base;
+      },
+      migrate(raw) {
+        const b = this.defaultState();
+        if (!raw || typeof raw !== 'object') return b;
         return {
-          ...base, ...raw,
-          player: { ...base.player, ...(raw.player || {}) },
-          equipped: { ...base.equipped, ...(raw.equipped || {}) },
-          ownedItems: Array.isArray(raw.ownedItems) && raw.ownedItems.length ? raw.ownedItems : base.ownedItems,
-          avatar: { ...base.avatar, ...(raw.avatar || {}) },
-          pillars: { ...base.pillars, ...(raw.pillars || {}) },
-          season: { ...base.season, ...(raw.season || {}) },
-          career: { ...base.career, ...(raw.career || {}) },
-          courses: Array.isArray(raw.courses) && raw.courses.length ? raw.courses : base.courses
+          ...b, ...raw,
+          player: { ...b.player, ...(raw.player || {}) },
+          equipped: { ...b.equipped, ...(raw.equipped || {}) },
+          ownedItems: Array.isArray(raw.ownedItems) && raw.ownedItems.length ? raw.ownedItems : b.ownedItems,
+          avatar: { ...b.avatar, ...(raw.avatar || {}) },
+          pillars: { ...b.pillars, ...(raw.pillars || {}) },
+          season: { ...b.season, ...(raw.season || {}) },
+          career: { ...b.career, ...(raw.career || {}) },
+          courses: Array.isArray(raw.courses) && raw.courses.length ? raw.courses : b.courses
         };
-      }
-
-      let state = (() => {
+      },
+      save() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          return raw ? migrate(JSON.parse(raw)) : defaultState();
-        } catch { return defaultState(); }
-      })();
-
-      let ledgerView = 'season';
-      let lockerSubTab = 'vitals';
-      let threeCtx = null;
-
-      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const fmtHeight = inches => `${Math.floor(inches / 12)}'${inches % 12}"`;
-      const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-      const getItem = id => VC_CATALOG.find(i => i.id === id) || VC_CATALOG[0];
-
-      function shadeHex(hex, percent) {
-        const clean = String(hex || '#c68b59').replace('#', '');
-        const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
-        const r = clamp(((num >> 16) & 255) + Math.round(2.55 * percent), 0, 255);
-        const g = clamp(((num >> 8) & 255) + Math.round(2.55 * percent), 0, 255);
-        const b = clamp((num & 255) + Math.round(2.55 * percent), 0, 255);
-        return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
-      }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
           document.getElementById('saveStatus').textContent = 'Saved locally';
-        } catch { toast('Storage full — export JSON'); }
-      }
-
-      function toast(msg) {
+        } catch { this.toast('Storage full — export JSON'); }
+      },
+      toast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg; el.classList.add('show');
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.remove('show'), 2200);
-      }
-
-      function pctToPts(pct) {
+        clearTimeout(this._tt);
+        this._tt = setTimeout(() => el.classList.remove('show'), 2200);
+      },
+      pctToPts(pct) {
         const n = Number(pct) || 0;
-        if (n >= 93) return 4.0;
-        if (n >= 90) return 3.7;
-        if (n >= 87) return 3.3;
-        if (n >= 83) return 3.0;
-        if (n >= 80) return 2.7;
-        if (n >= 77) return 2.3;
-        if (n >= 73) return 2.0;
-        if (n >= 70) return 1.7;
-        if (n >= 67) return 1.3;
-        if (n >= 60) return 1.0;
-        return 0.0;
-      }
-
-      function ptsToLetter(pts) {
-        if (pts >= 4.0) return 'A';
-        if (pts >= 3.7) return 'A-';
-        if (pts >= 3.3) return 'B+';
-        if (pts >= 3.0) return 'B';
-        if (pts >= 2.7) return 'B-';
-        if (pts >= 2.3) return 'C+';
-        if (pts >= 2.0) return 'C';
-        if (pts >= 1.7) return 'C-';
-        if (pts >= 1.0) return 'D';
-        return 'F';
-      }
-
-      function computeUncGPA() {
-        const unc = state.courses.filter(c => !c.tr);
-        const totalCr = unc.reduce((s, c) => s + (Number(c.credits) || 0), 0);
-        if (!totalCr) return { gpa: null, credits: 0 };
-        const pts = unc.reduce((s, c) => s + pctToPts(c.pct) * (Number(c.credits) || 0), 0);
-        return { gpa: pts / totalCr, credits: totalCr };
-      }
-
-      function computeVitalsPhysicals() {
-        const h = clamp(Number(state.avatar.heightIn) || 73, 62, 84);
-        const w = clamp(Number(state.avatar.weightLbs) || 175, 120, 260);
-        const bf = clamp(Number(state.avatar.bodyFat) || 13, 6, 30);
-        return {
-          strength: clamp(Math.round(52 + (w - 135) * 0.32 + (h - 72) * 0.35 - bf * 0.35), 45, 99),
-          speed: clamp(Math.round(80 - (w - 175) * 0.22 - Math.max(0, h - 76) * 1.4 - (bf - 13) * 0.5), 45, 99),
-          vertical: clamp(Math.round(64 + (h - 72) * 1.15 - Math.abs(w - 172) * 0.16 - Math.max(0, bf - 14) * 0.45), 45, 99),
-          frame: h >= 78 ? 'Stretch Wing' : w >= 210 ? 'Power Builder' : h <= 70 ? 'Quick Guard' : 'Balanced Two-Way'
-        };
-      }
-
-      function computeOVR() {
-        const vals = Object.values(state.pillars);
+        if (n >= 93) return 4.0; if (n >= 90) return 3.7; if (n >= 87) return 3.3;
+        if (n >= 83) return 3.0; if (n >= 80) return 2.7; if (n >= 77) return 2.3;
+        if (n >= 73) return 2.0; if (n >= 70) return 1.7; if (n >= 67) return 1.3;
+        if (n >= 60) return 1.0; return 0.0;
+      },
+      ptsToLetter(p) {
+        if (p >= 4.0) return 'A'; if (p >= 3.7) return 'A-'; if (p >= 3.3) return 'B+';
+        if (p >= 3.0) return 'B'; if (p >= 2.7) return 'B-'; if (p >= 2.3) return 'C+';
+        if (p >= 2.0) return 'C'; if (p >= 1.7) return 'C-'; if (p >= 1.0) return 'D'; return 'F';
+      },
+      computeUncGPA() {
+        const unc = this.state.courses.filter(c => !c.tr);
+        const credits = unc.reduce((s, c) => s + (Number(c.credits) || 0), 0);
+        if (!credits) return { gpa: null, credits: 0 };
+        return { gpa: unc.reduce((s, c) => s + this.pctToPts(c.pct) * (Number(c.credits) || 0), 0) / credits, credits };
+      },
+      computeOVR() {
+        const vals = Object.values(this.state.pillars);
         const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-        return clamp(Math.round(60 + Math.max(0, (avg - 50) * 0.8)), 60, 99);
-      }
-
-      function computeArchetype(ovr) {
-        const vit = computeVitalsPhysicals();
-        if (ovr <= 60) return `60 OVR · ${vit.frame}`;
-        const entries = Object.entries(state.pillars).sort((a, b) => b[1] - a[1]);
-        const labels = {
-          quant: 'Sharpshooting Quant', academics: 'Academic Finisher',
-          leadership: 'Floor General Operator', character: 'Anchor Connector',
-          physicals: 'Two-Way Slasher', creative: 'Creative Playmaker'
-        };
-        const role = entries[0][1] - entries[1][1] < 4 ? 'Two-Way Build' : (labels[entries[0][0]] || 'Two-Way Build');
-        return `${vit.frame} ${role}`;
-      }
-
-      // === UNIT 2A: CRISP 2D SIDEBAR HEADSHOT ===
-      function render2DHeadshotSVG(av, equipped) {
-        const skin = av.skinTone || '#c68b59';
-        const skinShade = shadeHex(skin, -16);
-        const skinHi = shadeHex(skin, 12);
-        const hc = av.hairColor || '#1b1411';
-        const hcHi = shadeHex(hc, 24);
-        const jItem = getItem(equipped.jersey);
-        const hbItem = getItem(equipped.headband);
-        const jawHalf = 19 + ((av.jawWidth - 50) / 50) * 2.8;
-        const eyeSp = 8.8 + ((av.eyeSpacing - 50) / 50) * 1.8;
-        const eyeRx = 2.4 + ((av.eyeSize - 50) / 50) * 0.6;
-        const mouthW = 6.2 + ((av.mouthWidth - 50) / 50) * 1.6;
-        const lift = 6 + (av.hairVolume / 100) * 10;
-        const topY = 48 - lift;
-
-        let facial = '';
-        if (av.facialHair === 'stubble') facial = `<path d="M ${62-jawHalf+4} 78 Q 62 96 ${62+jawHalf-4} 78 Q 62 88 ${62-jawHalf+4} 78 Z" fill="${hc}" opacity="0.28"/>`;
-        else if (av.facialHair === 'short-beard') facial = `<path d="M ${62-jawHalf+3} 74 Q 62 97 ${62+jawHalf-3} 74 Q 62 86 ${62-jawHalf+3} 74 Z" fill="${hc}" opacity="0.82"/>`;
-        else if (av.facialHair === 'goatee') facial = `<path d="M 55 88 Q 62 96 69 88 Z" fill="${hc}" opacity="0.82"/>`;
-
-        const hb = hbItem && hbItem.color !== 'none'
-          ? `<rect x="40" y="51" width="44" height="6.5" rx="3" fill="${hbItem.color}" />`
-          : '';
-
-        return `<svg viewBox="0 0 124 124" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="hsSkin" x1="20%" y1="0%" x2="80%" y2="100%">
-              <stop offset="0%" stop-color="${skinHi}"/>
-              <stop offset="60%" stop-color="${skin}"/>
-              <stop offset="100%" stop-color="${skinShade}"/>
-            </linearGradient>
-          </defs>
-          <path d="M 10 124 C 18 98, 38 92, 62 92 C 86 92, 106 98, 114 124 Z" fill="${jItem.color}"/>
-          <rect x="52" y="84" width="20" height="18" rx="6" fill="${skinShade}"/>
-          <path d="M 35 55 C 33 ${topY+6}, 91 ${topY+6}, 89 55 C 90 70, 82 78, 62 78 C 42 78, 34 70, 35 55 Z" fill="${shadeHex(hc,-18)}"/>
-          <ellipse cx="40" cy="66" rx="4" ry="6.5" fill="${skinShade}"/>
-          <ellipse cx="84" cy="66" rx="4" ry="6.5" fill="${skinShade}"/>
-          <path d="M 41 56 C 41 37, 83 37, 83 56 C 83 72, ${62+jawHalf} 83, 62 90 C ${62-jawHalf} 83, 41 72, 41 56 Z" fill="url(#hsSkin)"/>
-          <path d="M ${62-eyeSp-4.5} 59 Q ${62-eyeSp} 56.5 ${62-eyeSp+4.5} 58.5" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <path d="M ${62+eyeSp-4.5} 58.5 Q ${62+eyeSp} 56.5 ${62+eyeSp+4.5} 59" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <ellipse cx="${62-eyeSp}" cy="64" rx="${eyeRx}" ry="1.8" fill="#0f172a"/>
-          <ellipse cx="${62+eyeSp}" cy="64" rx="${eyeRx}" ry="1.8" fill="#0f172a"/>
-          <path d="M 62 64 L 60.5 73 Q 62 74.5 64 73" fill="none" stroke="${skinShade}" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M ${62-mouthW} 80 Q 62 82.6 ${62+mouthW} 80" fill="none" stroke="${shadeHex(skin,-30)}" stroke-width="1.9" stroke-linecap="round"/>
-          ${facial}
-          ${hb}
-          <path d="M 38 56 C 35 ${topY-2}, 89 ${topY-2}, 86 56 C 78 44, 68 42, 62 47 C 56 42, 46 44, 38 56 Z" fill="${hc}"/>
-          <path d="M 44 ${topY+10} Q 58 ${topY+4} 70 ${topY+10}" fill="none" stroke="${hcHi}" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
-        </svg>`;
-      }
-
-      // === UNIT 2B: STYLIZED ROTATABLE 3D FIGURE ===
-      function makeJerseyBadgeTexture(jerseyColor, trimColor, numberText) {
-        const c = document.createElement('canvas');
-        c.width = 256; c.height = 256;
-        const g = c.getContext('2d');
-        g.clearRect(0, 0, 256, 256);
-        g.fillStyle = trimColor === jerseyColor ? '#ffffff' : trimColor;
-        g.font = '900 160px system-ui, sans-serif';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillText(String(numberText || '27').slice(0, 3), 128, 128);
-        const tex = new THREE.CanvasTexture(c);
-        tex.needsUpdate = true;
-        return tex;
-      }
-
-      function build3DPlayerGroup(av, player, equipped) {
-        const root = new THREE.Group();
-        const jItem = getItem(equipped.jersey);
-        const sItem = getItem(equipped.shorts);
-        const hbItem = getItem(equipped.headband);
-
-        const hNorm = (clamp(Number(av.heightIn), 62, 84) - 62) / 22;
-        const wNorm = (clamp(Number(av.weightLbs), 120, 260) - 120) / 140;
-        const bfNorm = (clamp(Number(av.bodyFat), 6, 30) - 6) / 24;
-
-        const skinMat = new THREE.MeshStandardMaterial({ color: av.skinTone, roughness: 0.52, metalness: 0.05 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: av.hairColor, roughness: 0.85, metalness: 0.02 });
-        const jerseyMat = new THREE.MeshStandardMaterial({ color: jItem.color, roughness: 0.62, metalness: 0.06 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: jItem.trim, roughness: 0.5 });
-        const shortsMat = new THREE.MeshStandardMaterial({ color: sItem.color, roughness: 0.72 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.38 });
-        const soleMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.9 });
-
-        const torsoScaleX = 0.92 + wNorm * 0.22 + (1 - bfNorm) * 0.06;
-        const waistScaleX = 0.78 + wNorm * 0.20 + bfNorm * 0.16;
-        const limbR = 0.125 + wNorm * 0.038 + bfNorm * 0.015;
-
-        // Sneakers + Athletic Legs
-        [-0.21, 0.21].forEach(x => {
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.42), shoeMat);
-          shoe.position.set(x, 0.09, 0.08);
-          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.045, 0.44), soleMat);
-          sole.position.set(x, 0.022, 0.08);
-          const ankle = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 0.72, limbR * 0.68, 0.22, 18), shoeMat);
-          ankle.position.set(x, 0.25, 0);
-          const calf = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 0.92, limbR * 0.7, 0.88, 20), skinMat);
-          calf.position.set(x, 0.76, 0);
-          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 1.15, limbR * 0.94, 0.78, 20), shortsMat);
-          thigh.position.set(x, 1.54, 0);
-          root.add(shoe, sole, ankle, calf, thigh);
-        });
-
-        // Contoured Shorts
-        const shortsPts = [
-          new THREE.Vector2(0.01, 0.0),
-          new THREE.Vector2(0.46 * waistScaleX, 0.0),
-          new THREE.Vector2(0.43 * waistScaleX, 0.34),
-          new THREE.Vector2(0.39 * waistScaleX, 0.56),
-          new THREE.Vector2(0.01, 0.56)
-        ];
-        const shorts = new THREE.Mesh(new THREE.LatheGeometry(shortsPts, 28), shortsMat);
-        shorts.scale.set(1.06, 1, 0.72);
-        shorts.position.set(0, 1.78, 0);
-        root.add(shorts);
-
-        // Athletic V-Taper Torso (LatheGeometry — no soup can!)
-        const torsoPts = [
-          new THREE.Vector2(0.01, 0.0),
-          new THREE.Vector2(0.39 * waistScaleX, 0.0),
-          new THREE.Vector2(0.42 * waistScaleX, 0.35),
-          new THREE.Vector2(0.51 * torsoScaleX, 0.82),
-          new THREE.Vector2(0.54 * torsoScaleX, 1.10),
-          new THREE.Vector2(0.34 * torsoScaleX, 1.24),
-          new THREE.Vector2(0.01, 1.24)
-        ];
-        const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 32), jerseyMat);
-        torso.scale.set(1.05, 1, 0.68);
-        torso.position.set(0, 2.30, 0);
-        root.add(torso);
-
-        // Collar trim
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 10, 28), trimMat);
-        collar.rotation.x = Math.PI * 0.5;
-        collar.position.set(0, 3.53, 0.01);
-        root.add(collar);
-
-        // Front Jersey Number Decal (always centered on chest)
-        const badgeTex = makeJerseyBadgeTexture(jItem.color, jItem.trim, player.jersey);
-        const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
-        const frontNum = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), badgeMat);
-        frontNum.position.set(0, 2.94, 0.365 * torsoScaleX * 0.96);
-        root.add(frontNum);
-        const backNum = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), badgeMat);
-        backNum.position.set(0, 2.94, -0.365 * torsoScaleX * 0.96);
-        backNum.rotation.y = Math.PI;
-        root.add(backNum);
-
-        // Shoulders & Arms
-        [-1, 1].forEach(side => {
-          const sx = side * (0.54 * torsoScaleX + 0.04);
-          const deltoid = new THREE.Mesh(new THREE.SphereGeometry(limbR * 1.25, 20, 16), skinMat);
-          deltoid.position.set(sx, 3.32, 0);
-          const upper = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 1.0, limbR * 0.84, 0.68, 18), skinMat);
-          upper.position.set(sx + side * 0.09, 2.92, 0);
-          upper.rotation.z = side * 0.14;
-          const elbow = new THREE.Mesh(new THREE.SphereGeometry(limbR * 0.84, 14, 12), skinMat);
-          elbow.position.set(sx + side * 0.14, 2.58, 0.02);
-          const fore = new THREE.Mesh(new THREE.CylinderGeometry(limbR * 0.8, limbR * 0.62, 0.64, 18), skinMat);
-          fore.position.set(sx + side * 0.16, 2.26, 0.05);
-          fore.rotation.z = side * 0.04;
-          const hand = new THREE.Mesh(new THREE.SphereGeometry(limbR * 0.7, 14, 12), skinMat);
-          hand.position.set(sx + side * 0.17, 1.9, 0.07);
-          root.add(deltoid, upper, elbow, fore, hand);
-        });
-
-        // Neck
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.34, 20), skinMat);
-        neck.position.set(0, 3.60, 0);
-        root.add(neck);
-
-        // Head Group (flattering morph ranges)
-        const headGroup = new THREE.Group();
-        headGroup.position.set(0, 4.02, 0.02);
-
-        const jawScale = 0.90 + (av.jawWidth / 100) * 0.16 + bfNorm * 0.04;
-        const chinScale = 0.94 + (av.chinHeight / 100) * 0.12;
-
-        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.355, 32, 24), skinMat);
-        cranium.scale.set(0.95, 1.08, 0.96);
-        headGroup.add(cranium);
-
-        const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.255, 24, 18), skinMat);
-        jaw.position.set(0, -0.17, 0.055);
-        jaw.scale.set(jawScale, 0.86 * chinScale, 0.88);
-        headGroup.add(jaw);
-
-        [-0.33, 0.33].forEach(ex => {
-          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), skinMat);
-          ear.scale.set(0.45, 1.05, 0.65);
-          ear.position.set(ex, 0.0, -0.01);
-          headGroup.add(ear);
-        });
-
-        // Eyes & Brows
-        const eyeSp = 0.11 + (av.eyeSpacing / 100) * 0.032;
-        const eyeSz = 0.028 + (av.eyeSize / 100) * 0.010;
-        const eyeTilt = ((av.eyeTilt - 50) / 50) * 0.14;
-        const browT = 0.012 + (av.browThick / 100) * 0.012;
-        const scleraMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 });
-        const irisMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.15 });
-
-        [-1, 1].forEach(side => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeSz, 14, 12), scleraMat);
-          eye.position.set(side * eyeSp, 0.055, 0.305);
-          eye.scale.set(1.25, 0.72, 0.5);
-          const iris = new THREE.Mesh(new THREE.SphereGeometry(eyeSz * 0.55, 12, 10), irisMat);
-          iris.position.set(side * eyeSp, 0.055, 0.324);
-          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.105, browT, 0.026), hairMat);
-          brow.position.set(side * eyeSp, 0.125, 0.312);
-          brow.rotation.z = side * -eyeTilt;
-          headGroup.add(eye, iris, brow);
-        });
-
-        // Nose
-        const noseW = 0.034 + (av.noseWidth / 100) * 0.018;
-        const noseL = 0.12 + (av.noseLength / 100) * 0.05;
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(noseW * 0.85, noseL, 0.07), skinMat);
-        bridge.position.set(0, -0.015, 0.328);
-        bridge.rotation.x = 0.18;
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(noseW * 0.7, 14, 12), skinMat);
-        tip.position.set(0, -0.075, 0.352);
-        headGroup.add(bridge, tip);
-
-        // Mouth
-        const mouthW = 0.095 + (av.mouthWidth / 100) * 0.035;
-        const lipF = 0.012 + (av.lipFull / 100) * 0.012;
-        const mouth = new THREE.Mesh(new THREE.BoxGeometry(mouthW, lipF, 0.03), new THREE.MeshStandardMaterial({ color: '#7c3f3f', roughness: 0.55 }));
-        mouth.position.set(0, -0.18, 0.318);
-        headGroup.add(mouth);
-
-        // Facial Hair
-        if (av.facialHair !== 'none') {
-          const fhMat = new THREE.MeshStandardMaterial({
-            color: av.hairColor, roughness: 0.9,
-            transparent: av.facialHair === 'stubble',
-            opacity: av.facialHair === 'stubble' ? 0.35 : 0.9
-          });
-          if (av.facialHair === 'goatee') {
-            const g = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 12), fhMat);
-            g.scale.set(1.05, 0.82, 0.45);
-            g.position.set(0, -0.25, 0.275);
-            headGroup.add(g);
-          } else {
-            const b = new THREE.Mesh(new THREE.SphereGeometry(0.262, 20, 16), fhMat);
-            b.scale.set(jawScale * 1.01, 0.68, 0.86);
-            b.position.set(0, -0.205, 0.068);
-            headGroup.add(b);
-          }
-        }
-
-        // Headband (from VC Store)
-        if (hbItem && hbItem.color !== 'none') {
-          const hb = new THREE.Mesh(new THREE.TorusGeometry(0.352, 0.034, 12, 36), new THREE.MeshStandardMaterial({ color: hbItem.color, roughness: 0.72 }));
-          hb.rotation.x = Math.PI * 0.5;
-          hb.position.set(0, 0.165, 0.01);
-          headGroup.add(hb);
-        }
-
-        // Anchored 3D Hair
-        const vol = 0.85 + (av.hairVolume / 100) * 0.42;
-        const sweep = ((av.hairSweep - 50) / 50) * 0.09;
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.368, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
-        cap.position.set(0, 0.05, -0.015);
-        headGroup.add(cap);
-
-        if (av.hairStyle !== 'short-athletic') {
-          const waves = av.hairStyle === 'classic-taper' ? 4 : av.hairStyle === 'swept-flow-2b' ? 7 : 5;
-          for (let i = 0; i < waves; i++) {
-            const t = (i / Math.max(1, waves - 1)) - 0.5;
-            const clump = new THREE.Mesh(new THREE.SphereGeometry(0.105 * vol, 14, 12), hairMat);
-            clump.position.set(t * 0.36 + sweep, 0.33 + 0.03 * vol - Math.abs(t) * 0.06, 0.06 + (1 - Math.abs(t)) * 0.10);
-            clump.scale.set(1.15, 0.58 * vol, 1.2);
-            clump.rotation.z = -t * 0.4 + sweep;
-            headGroup.add(clump);
-          }
-        }
-
-        root.add(headGroup);
-        root.scale.set(1, 0.90 + hNorm * 0.20, 1);
-        return root;
-      }
-
-      function initThreeStudio(container) {
-        if (!window.THREE) {
-          container.innerHTML = `<div class="muted" style="padding:20px;text-align:center;">Three.js failed to load.</div>`;
-          return;
-        }
-        if (threeCtx) { threeCtx.dispose(); threeCtx = null; }
-        const w = container.clientWidth || 340;
-        const h = container.clientHeight || 430;
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
-        camera.position.set(0, 2.7, 8.2);
-        camera.lookAt(0, 2.25, 0);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(w, h);
-        container.innerHTML = '';
-        container.appendChild(renderer.domElement);
-
-        const hint = document.createElement('div');
-        hint.className = 'three-hint';
-        hint.textContent = 'Drag to rotate 360° · Double-click to reset';
-        container.appendChild(hint);
-
-        scene.add(new THREE.AmbientLight('#c7dcff', 0.72));
-        const keyLight = new THREE.DirectionalLight('#ffffff', 1.35);
-        keyLight.position.set(4, 7, 6);
-        scene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight('#38bdf8', 0.95);
-        rimLight.position.set(-5, 5, -4);
-        scene.add(rimLight);
-
-        const floor = new THREE.Mesh(new THREE.CircleGeometry(1.75, 48), new THREE.MeshStandardMaterial({ color: '#0c1b3a', roughness: 0.45, metalness: 0.35 }));
-        floor.rotation.x = -Math.PI * 0.5;
-        scene.add(floor);
-        const ring = new THREE.Mesh(new THREE.RingGeometry(1.66, 1.75, 48), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-        ring.rotation.x = -Math.PI * 0.5;
-        ring.position.y = 0.005;
-        scene.add(ring);
-
-        let playerGroup = build3DPlayerGroup(state.avatar, state.player, state.equipped);
-        scene.add(playerGroup);
-
-        let rotY = 0.25, dragging = false, lastX = 0, animId = 0;
-        const onDown = e => { dragging = true; lastX = e.clientX || e.touches?.[0]?.clientX || 0; };
-        const onMove = e => {
-          if (!dragging) return;
-          const x = e.clientX || e.touches?.[0]?.clientX || 0;
-          rotY += (x - lastX) * 0.012;
-          lastX = x;
-        };
-        const onUp = () => { dragging = false; };
-        const onDbl = () => { rotY = 0.25; };
-
-        container.addEventListener('pointerdown', onDown);
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-        container.addEventListener('dblclick', onDbl);
-
-        function animate() {
-          animId = requestAnimationFrame(animate);
-          playerGroup.rotation.y = rotY;
-          renderer.render(scene, camera);
-        }
-        animate();
-
-        threeCtx = {
-          rebuild() {
-            scene.remove(playerGroup);
-            playerGroup = build3DPlayerGroup(state.avatar, state.player, state.equipped);
-            scene.add(playerGroup);
-          },
-          dispose() {
-            cancelAnimationFrame(animId);
-            container.removeEventListener('pointerdown', onDown);
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            container.removeEventListener('dblclick', onDbl);
-            renderer.dispose();
-          }
-        };
-      }
-
-      function renderLockerPanel(container) {
-        const av = state.avatar, vit = computeVitalsPhysicals();
-        container.innerHTML = `
-          <div class="locker-grid">
-            <div class="studio-stage">
-              <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-                <span class="muted" style="font-weight:800;">UNIT 2B · ROTATABLE 3D STUDIO</span>
-                <span class="vc-tag mono">${esc(vit.frame)}</span>
-              </div>
-              <div class="three-viewport" id="threeViewport"></div>
-              <div class="vitals-strip">
-                <div class="vital-box"><div class="muted">STR</div><div class="mono" style="font-weight:900;font-size:16px;" id="vStr">${vit.strength}</div></div>
-                <div class="vital-box"><div class="muted">SPD</div><div class="mono" style="font-weight:900;font-size:16px;" id="vSpd">${vit.speed}</div></div>
-                <div class="vital-box"><div class="muted">VERT</div><div class="mono" style="font-weight:900;font-size:16px;color:var(--accent-2);" id="vVert">${vit.vertical}</div></div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div class="subtabs">
-                <button type="button" class="subtab ${lockerSubTab==='vitals'?'active':''}" data-ltab="vitals">2A · Vitals</button>
-                <button type="button" class="subtab ${lockerSubTab==='face'?'active':''}" data-ltab="face">2B · Face Sculpt</button>
-                <button type="button" class="subtab ${lockerSubTab==='hair'?'active':''}" data-ltab="hair">2B · Hair & Skin</button>
-                <button type="button" class="subtab ${lockerSubTab==='store'?'active':''}" data-ltab="store">2C · VC Store (${state.vc.toLocaleString()} VC)</button>
-              </div>
-              <div id="lockerSubBody"></div>
-            </div>
-          </div>`;
-
-        container.querySelectorAll('[data-ltab]').forEach(b => {
-          b.onclick = () => { lockerSubTab = b.dataset.ltab; renderLockerSub(); };
-        });
-
-        function liveRebuild() {
-          const v = computeVitalsPhysicals();
-          document.getElementById('vStr').textContent = v.strength;
-          document.getElementById('vSpd').textContent = v.speed;
-          document.getElementById('vVert').textContent = v.vertical;
-          document.getElementById('vcDisplay').textContent = `${state.vc.toLocaleString()} VC`;
-          document.getElementById('sidebarHeadshot').innerHTML = render2DHeadshotSVG(state.avatar, state.equipped);
-          document.getElementById('archetypeDisplay').textContent = computeArchetype(computeOVR());
-          if (threeCtx) threeCtx.rebuild();
-          saveState();
-        }
-
-        function renderLockerSub() {
-          container.querySelectorAll('[data-ltab]').forEach(b => b.classList.toggle('active', b.dataset.ltab === lockerSubTab));
-          const body = document.getElementById('lockerSubBody');
-          if (lockerSubTab === 'vitals') {
-            body.innerHTML = `
-              <div class="grid-2" style="margin-bottom:10px;">
-                <div class="field"><label>Player Name</label><input class="input" id="pName" value="${esc(state.player.name)}" /></div>
-                <div class="field"><label>Jersey #</label><input class="input mono" id="pJersey" maxlength="3" value="${esc(state.player.jersey)}" /></div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:11px;">
-                <div class="field"><label>Height <span class="mono" id="lHt">${fmtHeight(av.heightIn)}</span></label><input class="range" type="range" min="62" max="84" id="rHt" value="${av.heightIn}" /></div>
-                <div class="field"><label>Weight <span class="mono" id="lWt">${av.weightLbs} lbs</span></label><input class="range" type="range" min="120" max="260" id="rWt" value="${av.weightLbs}" /></div>
-                <div class="field"><label>Body Fat <span class="mono" id="lBf">${av.bodyFat}%</span></label><input class="range" type="range" min="6" max="30" id="rBf" value="${av.bodyFat}" /></div>
-              </div>`;
-            document.getElementById('pName').oninput = e => { state.player.name = e.target.value || 'MYPLAYER'; saveState(); };
-            document.getElementById('pJersey').oninput = e => { state.player.jersey = e.target.value.slice(0, 3); liveRebuild(); };
-            document.getElementById('rHt').oninput = e => { av.heightIn = Number(e.target.value); document.getElementById('lHt').textContent = fmtHeight(av.heightIn); liveRebuild(); };
-            document.getElementById('rWt').oninput = e => { av.weightLbs = Number(e.target.value); document.getElementById('lWt').textContent = `${av.weightLbs} lbs`; liveRebuild(); };
-            document.getElementById('rBf').oninput = e => { av.bodyFat = Number(e.target.value); document.getElementById('lBf').textContent = `${av.bodyFat}%`; liveRebuild(); };
-          } else if (lockerSubTab === 'face') {
-            const sliders = [
-              ['jawWidth', 'Jaw Width'], ['chinHeight', 'Chin Height'],
-              ['eyeSize', 'Eye Size'], ['eyeSpacing', 'Eye Spacing'],
-              ['eyeTilt', 'Eye Tilt'], ['browThick', 'Brow Thickness'],
-              ['noseWidth', 'Nose Width'], ['noseLength', 'Nose Length'],
-              ['mouthWidth', 'Mouth Width'], ['lipFull', 'Lip Fullness']
-            ];
-            body.innerHTML = `<div class="grid-2">${sliders.map(([k, lbl]) => `
-              <div class="field"><label>${lbl} <span class="mono" id="fl_${k}">${av[k]}</span></label><input class="range" type="range" min="0" max="100" data-face="${k}" value="${av[k]}" /></div>`).join('')}</div>`;
-            body.querySelectorAll('[data-face]').forEach(el => {
-              el.oninput = () => { av[el.dataset.face] = Number(el.value); document.getElementById(`fl_${el.dataset.face}`).textContent = av[el.dataset.face]; liveRebuild(); };
-            });
-          } else if (lockerSubTab === 'hair') {
-            body.innerHTML = `
-              <div class="grid-2" style="margin-bottom:10px;">
-                <div class="field"><label>Hair Style</label>
-                  <select class="select" id="aHairStyle">
-                    <option value="messy-wavy-2ab" ${av.hairStyle==='messy-wavy-2ab'?'selected':''}>Messy Wavy (2A/2B)</option>
-                    <option value="swept-flow-2b" ${av.hairStyle==='swept-flow-2b'?'selected':''}>Swept Flow (2B)</option>
-                    <option value="textured-curtain-2a" ${av.hairStyle==='textured-curtain-2a'?'selected':''}>Textured Curtain (2A)</option>
-                    <option value="classic-taper" ${av.hairStyle==='classic-taper'?'selected':''}>Classic Taper</option>
-                    <option value="short-athletic" ${av.hairStyle==='short-athletic'?'selected':''}>Short Athletic</option>
-                  </select>
-                </div>
-                <div class="field"><label>Facial Hair</label>
-                  <select class="select" id="aFacial">
-                    <option value="none" ${av.facialHair==='none'?'selected':''}>Clean</option>
-                    <option value="stubble" ${av.facialHair==='stubble'?'selected':''}>Stubble</option>
-                    <option value="short-beard" ${av.facialHair==='short-beard'?'selected':''}>Short Beard</option>
-                    <option value="goatee" ${av.facialHair==='goatee'?'selected':''}>Goatee</option>
-                  </select>
-                </div>
-              </div>
-              <div class="grid-2" style="margin-bottom:10px;">
-                <div class="field"><label>Hair Volume <span class="mono" id="lVol">${av.hairVolume}%</span></label><input class="range" type="range" min="0" max="100" id="rVol" value="${av.hairVolume}" /></div>
-                <div class="field"><label>Wave Sweep <span class="mono" id="lSwp">${av.hairSweep}%</span></label><input class="range" type="range" min="0" max="100" id="rSwp" value="${av.hairSweep}" /></div>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label>Skin Tone</label><div class="swatches">${SKIN_SWATCHES.map(c=>`<button type="button" class="swatch ${av.skinTone===c?'active':''}" data-skin="${c}" style="background:${c};"></button>`).join('')}</div></div>
-                <div class="field"><label>Hair Color</label><div class="swatches">${HAIR_SWATCHES.map(c=>`<button type="button" class="swatch ${av.hairColor===c?'active':''}" data-hair="${c}" style="background:${c};"></button>`).join('')}</div></div>
-              </div>`;
-            document.getElementById('aHairStyle').onchange = e => { av.hairStyle = e.target.value; liveRebuild(); };
-            document.getElementById('aFacial').onchange = e => { av.facialHair = e.target.value; liveRebuild(); };
-            document.getElementById('rVol').oninput = e => { av.hairVolume = Number(e.target.value); document.getElementById('lVol').textContent = `${av.hairVolume}%`; liveRebuild(); };
-            document.getElementById('rSwp').oninput = e => { av.hairSweep = Number(e.target.value); document.getElementById('lSwp').textContent = `${av.hairSweep}%`; liveRebuild(); };
-            body.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => { av.skinTone = b.dataset.skin; renderLockerSub(); liveRebuild(); });
-            body.querySelectorAll('[data-hair]').forEach(b => b.onclick = () => { av.hairColor = b.dataset.hair; renderLockerSub(); liveRebuild(); });
-          } else {
-            body.innerHTML = `<div class="store-grid">${VC_CATALOG.map(item => {
-              const owned = state.ownedItems.includes(item.id);
-              const eq = state.equipped[item.slot] === item.id;
-              return `<div class="store-item ${eq?'equipped':''}">
-                <div class="store-swatch" style="background:${item.color==='none'?'repeating-linear-gradient(45deg,#1e293b,#1e293b 6px,#0f172a 6px,#0f172a 12px)':item.color};"></div>
-                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;">
-                  <strong style="font-size:12px;">${esc(item.name)}</strong>
-                  <span class="vc-tag mono">${item.price === 0 ? 'FREE' : item.price + ' VC'}</span>
-                </div>
-                <div class="muted">${esc(item.desc)}</div>
-                <button type="button" class="btn ${eq?'':owned?'primary':''}" data-store="${item.id}" ${eq?'disabled':''}>
-                  ${eq ? 'Equipped' : owned ? 'Equip' : `Buy (${item.price} VC)`}
-                </button>
-              </div>`;
-            }).join('')}</div>`;
-            body.querySelectorAll('[data-store]').forEach(btn => {
-              btn.onclick = () => {
-                const item = getItem(btn.dataset.store);
-                if (!state.ownedItems.includes(item.id)) {
-                  if (state.vc < item.price) { toast(`Need ${item.price - state.vc} more VC`); return; }
-                  state.vc -= item.price;
-                  state.ownedItems.push(item.id);
-                  toast(`Bought ${item.name}`);
-                }
-                state.equipped[item.slot] = item.id;
-                renderLockerSub();
-                liveRebuild();
-              };
-            });
-          }
-        }
-
-        renderLockerSub();
-        initThreeStudio(document.getElementById('threeViewport'));
-      }
-
-      function render() {
-        const ovr = computeOVR();
-        const { gpa, credits } = computeUncGPA();
-
-        document.getElementById('sidebarHeadshot').innerHTML = render2DHeadshotSVG(state.avatar, state.equipped);
+        return this.clamp(Math.round(60 + Math.max(0, (avg - 50) * 0.8)), 60, 99);
+      },
+      render() {
+        const s = this.state, ovr = this.computeOVR(), { gpa, credits } = this.computeUncGPA();
+        const vit = this.computeVitals ? this.computeVitals() : { frame: 'Prospect' };
         document.getElementById('ovrDisplay').textContent = ovr;
-        document.getElementById('vcDisplay').textContent = `${state.vc.toLocaleString()} VC`;
-        document.getElementById('archetypeDisplay').textContent = computeArchetype(ovr);
+        document.getElementById('vcDisplay').textContent = `${s.vc.toLocaleString()} VC`;
+        document.getElementById('archetypeDisplay').textContent = ovr <= 60 ? `60 OVR · ${vit.frame}` : `${vit.frame} Build`;
         document.getElementById('gpaBig').textContent = gpa === null ? 'N/A' : gpa.toFixed(2);
         document.getElementById('gpaCreditsMeta').textContent = `${credits} cr`;
+        if (this.renderHeadshot) document.getElementById('sidebarHeadshot').innerHTML = this.renderHeadshot();
 
-        document.getElementById('courseList').innerHTML = state.courses.map((c, i) => `
+        document.getElementById('courseList').innerHTML = s.courses.map((c, i) => `
           <div class="course-row">
-            <span title="${esc(c.code)} (${c.credits} cr)" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">${esc(c.code)}</span>
+            <span title="${this.esc(c.code)} (${c.credits} cr)" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;">${this.esc(c.code)}</span>
             <input type="number" min="0" max="100" value="${c.pct}" data-cpct="${i}" />
-            <select data-clet="${i}">
-              ${['A','A-','B+','B','B-','C+','C','C-','D','F'].map(l => `<option ${c.letter === l ? 'selected' : ''}>${l}</option>`).join('')}
-            </select>
-            <button type="button" class="tr-btn ${c.tr ? 'tr' : 'unc'}" data-ctr="${i}">${c.tr ? 'TR' : 'UNC'}</button>
-          </div>
-        `).join('');
-
-        document.querySelectorAll('[data-cpct]').forEach(el => {
-          el.onchange = () => {
-            const c = state.courses[Number(el.dataset.cpct)];
-            c.pct = clamp(Number(el.value) || 0, 0, 100);
-            c.letter = ptsToLetter(pctToPts(c.pct));
-            saveState(); render();
-          };
+            <select data-clet="${i}">${['A','A-','B+','B','B-','C+','C','C-','D','F'].map(l => `<option ${c.letter===l?'selected':''}>${l}</option>`).join('')}</select>
+            <button type="button" class="tr-btn ${c.tr?'tr':'unc'}" data-ctr="${i}">${c.tr?'TR':'UNC'}</button>
+          </div>`).join('');
+        document.querySelectorAll('[data-cpct]').forEach(el => el.onchange = () => {
+          const c = s.courses[Number(el.dataset.cpct)];
+          c.pct = this.clamp(Number(el.value) || 0, 0, 100);
+          c.letter = this.ptsToLetter(this.pctToPts(c.pct));
+          this.save(); this.render();
         });
-        document.querySelectorAll('[data-clet]').forEach(el => {
-          el.onchange = () => {
-            const c = state.courses[Number(el.dataset.clet)];
-            c.letter = el.value;
-            const map = { A: 95, 'A-': 91, 'B+': 88, B: 85, 'B-': 81, 'C+': 78, C: 75, 'C-': 71, D: 65, F: 50 };
-            c.pct = map[el.value] ?? c.pct;
-            saveState(); render();
-          };
+        document.querySelectorAll('[data-clet]').forEach(el => el.onchange = () => {
+          const c = s.courses[Number(el.dataset.clet)];
+          c.letter = el.value;
+          c.pct = { A:95,'A-':91,'B+':88,B:85,'B-':81,'C+':78,C:75,'C-':71,D:65,F:50 }[el.value] ?? c.pct;
+          this.save(); this.render();
         });
-        document.querySelectorAll('[data-ctr]').forEach(el => {
-          el.onclick = () => { const c = state.courses[Number(el.dataset.ctr)]; c.tr = !c.tr; saveState(); render(); };
+        document.querySelectorAll('[data-ctr]').forEach(el => el.onclick = () => {
+          const c = s.courses[Number(el.dataset.ctr)]; c.tr = !c.tr; this.save(); this.render();
         });
 
-        document.getElementById('tabBar').innerHTML = TABS.map(t =>
-          `<button type="button" class="tab-btn ${state.activeTab === t ? 'active' : ''}" data-tab="${esc(t)}">${esc(t)}</button>`
+        document.getElementById('tabBar').innerHTML = this.TABS.map(t =>
+          `<button type="button" class="tab-btn ${s.activeTab===t?'active':''}" data-tab="${this.esc(t)}">${this.esc(t)}</button>`
         ).join('');
-        document.querySelectorAll('[data-tab]').forEach(btn => {
-          btn.onclick = () => { state.activeTab = btn.dataset.tab; saveState(); render(); };
+        document.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => {
+          s.activeTab = btn.dataset.tab; this.save(); this.render();
         });
 
-        const isCareer = ledgerView === 'career';
-        const sessions = isCareer ? state.career.priorSessions + state.season.sessions : state.season.sessions;
-        const minutes = isCareer ? state.career.priorMinutes + state.season.minutes : state.season.minutes;
-        const vcEarned = isCareer ? state.career.priorVcEarned + state.season.vcEarned : state.season.vcEarned;
+        const isCareer = this.ledgerView === 'career';
+        const sessions = isCareer ? s.career.priorSessions + s.season.sessions : s.season.sessions;
+        const minutes = isCareer ? s.career.priorMinutes + s.season.minutes : s.season.minutes;
+        const vcEarned = isCareer ? s.career.priorVcEarned + s.season.vcEarned : s.season.vcEarned;
 
         document.getElementById('unitBanner').innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <strong>Units 1 · 2A · 2B · 2C Active — ${esc(state.activeTab)}</strong>
-              <div class="muted">16.5 UNC credits (PLCY 110), 2D sidebar headshot, rotatable 3D figure, and VC Store.</div>
+              <strong>Unit 1 Active — ${this.esc(s.activeTab)}</strong>
+              <div class="muted">Fresh core shell. Next: Unit 2A (2D portrait + vitals), 2B (3D studio), 2C (VC store).</div>
             </div>
             <div style="display:flex;gap:6px;">
-              <button type="button" class="btn ${!isCareer ? 'primary' : ''}" id="viewSeason">Season 1</button>
-              <button type="button" class="btn ${isCareer ? 'primary' : ''}" id="viewCareer">Career Totals</button>
+              <button type="button" class="btn ${!isCareer?'primary':''}" id="viewSeason">Season 1</button>
+              <button type="button" class="btn ${isCareer?'primary':''}" id="viewCareer">Career Totals</button>
             </div>
-          </div>
-        `;
-        document.getElementById('viewSeason').onclick = () => { ledgerView = 'season'; render(); };
-        document.getElementById('viewCareer').onclick = () => { ledgerView = 'career'; render(); };
+          </div>`;
+        document.getElementById('viewSeason').onclick = () => { this.ledgerView = 'season'; this.render(); };
+        document.getElementById('viewCareer').onclick = () => { this.ledgerView = 'career'; this.render(); };
 
         const panel = document.getElementById('activePanel');
-        if (state.activeTab === 'Locker Room') {
-          renderLockerPanel(panel);
-          return;
-        }
-        if (threeCtx) { threeCtx.dispose(); threeCtx = null; }
+        if (s.activeTab === 'Locker Room' && this.renderLocker) { this.renderLocker(panel); return; }
+        if (this.dispose3D) this.dispose3D();
 
         panel.innerHTML = `
           <div class="grid-4">
             <div class="kpi"><div class="muted">OVR FLOOR</div><div class="kpi-v mono">${ovr}</div></div>
-            <div class="kpi"><div class="muted">${isCareer ? 'CAREER' : 'SEASON'} SESSIONS</div><div class="kpi-v mono">${sessions}</div></div>
-            <div class="kpi"><div class="muted">${isCareer ? 'CAREER' : 'SEASON'} MINUTES</div><div class="kpi-v mono">${minutes}</div></div>
-            <div class="kpi"><div class="muted">${isCareer ? 'CAREER' : 'SEASON'} VC EARNED</div><div class="kpi-v mono" style="color:var(--gold)">${vcEarned}</div></div>
+            <div class="kpi"><div class="muted">${isCareer?'CAREER':'SEASON'} SESSIONS</div><div class="kpi-v mono">${sessions}</div></div>
+            <div class="kpi"><div class="muted">${isCareer?'CAREER':'SEASON'} MINUTES</div><div class="kpi-v mono">${minutes}</div></div>
+            <div class="kpi"><div class="muted">${isCareer?'CAREER':'SEASON'} VC EARNED</div><div class="kpi-v mono" style="color:var(--gold)">${vcEarned}</div></div>
           </div>
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn primary" id="openLockerBtn">Open 3D Locker Room</button>
+            <button type="button" class="btn primary" id="openLockerBtn">Open Locker Room</button>
             <button type="button" class="btn" id="testLogBtn">+1 Test Session (30m, +100 VC)</button>
             <button type="button" class="btn" id="testQuantBtn">+3 Quant Pillar</button>
-          </div>
-        `;
-        document.getElementById('openLockerBtn').onclick = () => { state.activeTab = 'Locker Room'; saveState(); render(); };
+          </div>`;
+        document.getElementById('openLockerBtn').onclick = () => { s.activeTab = 'Locker Room'; this.save(); this.render(); };
         document.getElementById('testLogBtn').onclick = () => {
-          state.season.sessions += 1; state.season.minutes += 30; state.season.vcEarned += 100; state.vc += 100;
-          saveState(); render(); toast('Test session logged (+100 VC)');
+          s.season.sessions += 1; s.season.minutes += 30; s.season.vcEarned += 100; s.vc += 100;
+          this.save(); this.render(); this.toast('Test session logged (+100 VC)');
         };
         document.getElementById('testQuantBtn').onclick = () => {
-          state.pillars.quant = Math.min(99, state.pillars.quant + 3);
-          saveState(); render(); toast('Quant pillar +3');
+          s.pillars.quant = Math.min(99, s.pillars.quant + 3); this.save(); this.render(); this.toast('Quant pillar +3');
         };
       }
+    };
 
-      document.getElementById('takeoverBtn').onclick = () => toast('Takeover Vault unlocks in Units 8–9');
-      document.getElementById('addCourseBtn').onclick = () => {
-        const code = prompt('Course code (e.g., ECON 410):');
-        if (!code) return;
-        const cr = Number(prompt('Credits (e.g., 3, 1, 0.5):', '3')) || 3;
-        state.courses.push({ code: code.trim().toUpperCase(), pct: 95, letter: 'A', credits: cr, tr: false });
-        saveState(); render(); toast('Course added');
-      };
-      document.getElementById('exportBtn').onclick = () => {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-        a.download = 'lockin_2k27_state.json'; a.click(); toast('Exported JSON');
-      };
-      document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
-      document.getElementById('importInput').onchange = e => {
-        const f = e.target.files?.[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          try { state = migrate(JSON.parse(r.result)); saveState(); render(); toast('Imported backup'); }
-          catch { toast('Invalid JSON file'); }
-        };
-        r.readAsText(f); e.target.value = '';
-      };
-      document.getElementById('resetBtn').onclick = () => {
-        if (!confirm('Reset everything back to 60 OVR and 1,000 VC?')) return;
-        state = defaultState(); saveState(); render(); toast('Reset complete');
-      };
+    try {
+      const raw = localStorage.getItem(window.LockIn.STORAGE_KEY);
+      window.LockIn.state = raw ? window.LockIn.migrate(JSON.parse(raw)) : window.LockIn.defaultState();
+    } catch { window.LockIn.state = window.LockIn.defaultState(); }
 
-      render();
-    })();
+    document.getElementById('takeoverBtn').onclick = () => window.LockIn.toast('Takeover Vault unlocks in Units 8–9');
+    document.getElementById('addCourseBtn').onclick = () => {
+      const code = prompt('Course code (e.g., ECON 410):'); if (!code) return;
+      const cr = Number(prompt('Credits (e.g., 3, 1, 0.5):', '3')) || 3;
+      window.LockIn.state.courses.push({ code: code.trim().toUpperCase(), pct: 95, letter: 'A', credits: cr, tr: false });
+      window.LockIn.save(); window.LockIn.render(); window.LockIn.toast('Course added');
+    };
+    document.getElementById('exportBtn').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(window.LockIn.state, null, 2)], { type: 'application/json' }));
+      a.download = 'lockin_2k27_state.json'; a.click(); window.LockIn.toast('Exported JSON');
+    };
+    document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
+    document.getElementById('importInput').onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { window.LockIn.state = window.LockIn.migrate(JSON.parse(r.result)); window.LockIn.save(); window.LockIn.render(); window.LockIn.toast('Imported backup'); }
+        catch { window.LockIn.toast('Invalid JSON file'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    };
+    document.getElementById('resetBtn').onclick = () => {
+      if (!confirm('Reset everything back to 60 OVR and 1,000 VC?')) return;
+      window.LockIn.state = window.LockIn.defaultState(); window.LockIn.save(); window.LockIn.render(); window.LockIn.toast('Reset complete');
+    };
+    window.LockIn.render();
   </script>
+  <!-- SLOT: UNIT_SCRIPTS -->
 </body>
 </html>
