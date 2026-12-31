@@ -6,47 +6,197 @@
   <title>LOCK IN 2K27 — Season 1: Spring 2027</title>
   <style>
     :root {
-      --bg: #050914; --bg-elev: #0b1326; --card: #101b36; --card-2: #162447;
-      --border: rgba(148, 184, 255, 0.18); --text: #eef4ff; --muted: #93a9cc;
-      --accent: #4b9cd3; --accent-2: #38bdf8; --gold: #f59e0b; --green: #22c55e; --danger: #f43f5e;
+      --bg: #050914;
+      --bg-elev: #0b1326;
+      --card: #101b36;
+      --card-2: #162447;
+      --border: rgba(148, 184, 255, 0.18);
+      --text: #eef4ff;
+      --muted: #93a9cc;
+      --accent: #4b9cd3;
+      --accent-2: #38bdf8;
+      --gold: #f59e0b;
+      --green: #22c55e;
+      --danger: #f43f5e;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13.5px; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+    }
     button, input, select { font-family: inherit; color: inherit; }
     .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
-    .sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .sidebar {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
     .main { display: flex; flex-direction: column; min-width: 0; }
-    .topbar { position: sticky; top: 0; z-index: 20; background: rgba(11,19,38,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 19, 38, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .tab-btn.active { background: rgba(75,156,211,0.22); border-color: var(--accent-2); color: #fff; }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(75, 156, 211, 0.22);
+      border-color: var(--accent-2);
+      color: #fff;
+    }
     .content { padding: 18px; display: flex; flex-direction: column; gap: 14px; max-width: 1240px; width: 100%; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
     .muted { color: var(--muted); font-size: 12px; }
     .mono { font-variant-numeric: tabular-nums; }
     .hero-row { display: flex; gap: 12px; align-items: center; }
-    .headshot-slot { width: 64px; height: 64px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.4); background: radial-gradient(circle at 50% 25%, #1d3564, #070e20); display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--accent-2); flex-shrink: 0; overflow: hidden; }
-    .headshot-slot svg { width: 100%; height: 100%; display: block; }
+    .headshot-slot {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: radial-gradient(circle at 50% 25%, #1d3564, #070e20);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: var(--accent-2);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .headshot-slot svg, .headshot-slot img { width: 100%; height: 100%; display: block; object-fit: cover; }
     .ovr-big { font-size: 28px; font-weight: 900; line-height: 1; }
     .vc-tag { color: var(--gold); font-weight: 800; font-size: 12px; }
-    .course-row { display: grid; grid-template-columns: 1fr 48px 46px 40px; gap: 5px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(148,184,255,0.08); font-size: 12px; }
+    .course-row {
+      display: grid;
+      grid-template-columns: 1fr 48px 46px 40px;
+      gap: 5px;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(148, 184, 255, 0.08);
+      font-size: 12px;
+    }
     .course-row:last-child { border-bottom: none; }
-    .course-row input, .course-row select { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 3px 4px; font-size: 11px; text-align: center; width: 100%; }
-    .tr-btn { font-size: 10px; font-weight: 800; border-radius: 5px; padding: 3px 0; border: 1px solid var(--border); cursor: pointer; }
-    .tr-btn.unc { background: rgba(75,156,211,0.2); color: var(--accent-2); }
-    .tr-btn.tr { background: rgba(148,163,184,0.14); color: var(--muted); }
-    .btn { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .course-row input, .course-row select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 4px;
+      font-size: 11px;
+      text-align: center;
+      width: 100%;
+    }
+    .tr-btn {
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 5px;
+      padding: 3px 0;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .tr-btn.unc { background: rgba(75, 156, 211, 0.2); color: var(--accent-2); }
+    .tr-btn.tr { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+    .btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .btn.primary { background: #0284c7; border-color: var(--accent-2); color: #fff; }
-    .btn.danger { background: rgba(244,63,94,0.16); border-color: rgba(244,63,94,0.45); color: #fda4af; }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .kpi { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .kpi-v { font-size: 22px; font-weight: 900; margin-top: 3px; }
-    .toast { position: fixed; right: 16px; bottom: 16px; background: var(--card-2); border: 1px solid var(--accent-2); border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 12px; opacity: 0; transform: translateY(8px); transition: 0.2s; pointer-events: none; z-index: 99; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+    }
+    .input, .select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      color: var(--text);
+      width: 100%;
+    }
+    .range { width: 100%; accent-color: var(--accent-2); cursor: pointer; }
+    .swatches { display: flex; gap: 7px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+    }
+    .swatch.active {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      transform: scale(1.08);
+    }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--card-2);
+      border: 1px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.2s;
+      pointer-events: none;
+      z-index: 99;
+    }
     .toast.show { opacity: 1; transform: translateY(0); }
+
     /* === SLOT: EXTRA_STYLES === */
-    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr; } }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
   </style>
+  <!-- SLOT: HEAD_SCRIPTS -->
 </head>
 <body>
   <div class="app">
@@ -55,6 +205,7 @@
         <div class="muted">SEASON 1 · SPRING 2027</div>
         <h2 style="margin: 2px 0 0; font-size: 18px;">LOCK IN 2K27</h2>
       </div>
+
       <div class="card hero-row">
         <div class="headshot-slot" id="sidebarHeadshot">2K</div>
         <div style="min-width: 0; flex: 1;">
@@ -65,6 +216,7 @@
           <div class="muted" id="archetypeDisplay" style="margin-top:4px;">60 OVR Prospect</div>
         </div>
       </div>
+
       <div class="card" id="gpaCard">
         <div style="display:flex; justify-content:space-between; align-items:baseline;">
           <span class="muted">UNC GPA (TR EXCLUDED)</span>
@@ -72,6 +224,7 @@
         </div>
         <div class="ovr-big mono" id="gpaBig" style="font-size:22px; margin-top:4px;">—</div>
       </div>
+
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <strong style="font-size:12px;">Courses (TR Excluded)</strong>
@@ -79,6 +232,7 @@
         </div>
         <div id="courseList"></div>
       </div>
+
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:auto;">
         <button class="btn" id="exportBtn" type="button">Export</button>
         <button class="btn" id="importBtn" type="button">Import</button>
@@ -105,7 +259,7 @@
 
   <script>
     window.LockIn = {
-      STORAGE_KEY: 'lockin_2k27_reset_v1',
+      STORAGE_KEY: 'lockin_2k27_clean_v1',
       TABS: ['Today', 'Quests', 'Box Score', 'Badges (64)', 'Locker Room', 'Portfolio', 'Projects & PRs', 'Gallery', 'Accolades'],
       ledgerView: 'season',
       clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
@@ -243,7 +397,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
               <strong>Unit 1 Active — ${this.esc(s.activeTab)}</strong>
-              <div class="muted">Fresh core shell. Next: Unit 2A (2D portrait + vitals), 2B (3D studio), 2C (VC store).</div>
+              <div class="muted">Clean core shell. Next: Unit 2A (headshot + vitals), Unit 2B (3D studio), Unit 2C (VC store).</div>
             </div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn ${!isCareer?'primary':''}" id="viewSeason">Season 1</button>
@@ -313,8 +467,7 @@
     };
     window.LockIn.render();
   </script>
+
   <!-- SLOT: UNIT_SCRIPTS -->
-  <script src="unit2a-headshot.js"></script>
-  <script>window.LockIn.render();</script>
 </body>
 </html>
