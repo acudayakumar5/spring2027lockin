@@ -85,7 +85,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     document.head.appendChild(style);
   }
 
-  function applyCustomization(model, av, eq, ring, rim) {
+  function applyCustomization(model, av, eq, ring, rim, cam) {
     const jItem = L.getItem ? L.getItem(eq.jersey) : { color: '#6d4734', trim: '#e7d5c9' };
     const hbItem = L.getItem ? L.getItem(eq.headband) : { color: 'none' };
 
@@ -95,25 +95,22 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const hN = (L.clamp(Number(av.heightIn) || 73, 62, 84) - 62) / 22;
     const wN = (L.clamp(Number(av.weightLbs) || 175, 120, 260) - 120) / 140;
-    const jawScale = 0.92 + (Number(av.jawWidth ?? 50) / 100) * 0.16;
-    const hairScale = 0.88 + (Number(av.hairVolume ?? 68) / 100) * 0.26;
 
     let matchedParts = 0;
 
     model.traverse((obj) => {
       if (!obj.isMesh || !obj.material) return;
+      obj.frustumCulled = false;
       const key = `${obj.name || ''} ${obj.material.name || ''}`.toLowerCase();
       const mat = obj.material.clone();
 
-      if (key.includes('skin') || key.includes('face') || key.includes('head') || key.includes('body')) {
+      if (key.includes('skin') || key.includes('face') || key.includes('head')) {
         if (mat.color) mat.color.copy(skinCol);
         obj.material = mat;
-        if (key.includes('head')) obj.scale.x = jawScale;
         matchedParts++;
       } else if (key.includes('hair')) {
         if (mat.color) mat.color.copy(hairCol);
         obj.material = mat;
-        obj.scale.multiplyScalar(hairScale);
         matchedParts++;
       } else if (key.includes('jersey') || key.includes('shirt') || key.includes('top') || key.includes('outfit')) {
         if (mat.color) mat.color.copy(jerseyCol);
@@ -122,23 +119,39 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       }
     });
 
+    model.position.set(0, 0, 0);
+    model.scale.set(1, 1, 1);
+    model.updateMatrixWorld(true);
+
     const box = new THREE.Box3().setFromObject(model);
     const size = new THREE.Vector3();
     box.getSize(size);
 
-    const targetHeight = 3.85 + hN * 0.45;
-    const baseScale = size.y > 0.0001 ? targetHeight / size.y : 1;
-    model.scale.multiplyScalar(baseScale);
+    const targetHeight = 3.2 + hN * 0.35;
+    const maxDim = Math.max(size.y, 0.001);
+    const baseScale = targetHeight / maxDim;
 
-    model.scale.x *= 0.94 + wN * 0.16;
-    model.scale.z *= 0.94 + wN * 0.16;
+    model.scale.set(
+      baseScale * (0.95 + wN * 0.14),
+      baseScale,
+      baseScale * (0.95 + wN * 0.14)
+    );
+    model.updateMatrixWorld(true);
 
     const scaledBox = new THREE.Box3().setFromObject(model);
     const scaledCenter = new THREE.Vector3();
+    const scaledSize = new THREE.Vector3();
     scaledBox.getCenter(scaledCenter);
+    scaledBox.getSize(scaledSize);
+
     model.position.x -= scaledCenter.x;
     model.position.z -= scaledCenter.z;
     model.position.y -= scaledBox.min.y;
+
+    if (cam) {
+      cam.position.set(0, scaledSize.y * 0.52, Math.max(4.8, scaledSize.y * 2.05));
+      cam.lookAt(0, scaledSize.y * 0.48, 0);
+    }
 
     if (ring && ring.material && ring.material.color) {
       ring.material.color.set(
@@ -220,7 +233,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     const mountModel = (template) => {
       if (activeModel) pivot.remove(activeModel);
       activeModel = template.clone(true);
-      applyCustomization(activeModel, L.state.avatar, L.state.equipped, ring, rim);
+      applyCustomization(activeModel, L.state.avatar, L.state.equipped, ring, rim, cam);
       pivot.add(activeModel);
     };
 
