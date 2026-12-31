@@ -119,39 +119,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       }
     });
 
-    model.position.set(0, 0, 0);
-    model.scale.set(1, 1, 1);
-    model.updateMatrixWorld(true);
-
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    box.getSize(size);
-
-    const targetHeight = 3.2 + hN * 0.35;
-    const maxDim = Math.max(size.y, 0.001);
-    const baseScale = targetHeight / maxDim;
-
+// Ready Player Me GLBs are exported at ~1.7m tall with feet at y = 0.
+    // Bypass Box3 so hidden bones/transforms don't shrink or bury him.
+    const baseScale = 1.65;
     model.scale.set(
       baseScale * (0.95 + wN * 0.14),
-      baseScale,
+      baseScale * (0.98 + hN * 0.08),
       baseScale * (0.95 + wN * 0.14)
     );
+    model.position.set(0, 0, 0);
     model.updateMatrixWorld(true);
-
-    const scaledBox = new THREE.Box3().setFromObject(model);
-    const scaledCenter = new THREE.Vector3();
-    const scaledSize = new THREE.Vector3();
-    scaledBox.getCenter(scaledCenter);
-    scaledBox.getSize(scaledSize);
-
-    model.position.x -= scaledCenter.x;
-    model.position.z -= scaledCenter.z;
-    model.position.y -= scaledBox.min.y;
-    console.log('HARRY BOX:', size, scaledSize, 'baseScale:', baseScale);
-
+    
    if (cam) {
-      cam.position.set(0, 1.45, 3.2);
-      cam.lookAt(0, 1.2, 0);
+      cam.position.set(0, 1.55, 4.2);
+      cam.lookAt(0, 1.35, 0);
       cam.updateProjectionMatrix();
     }
 
