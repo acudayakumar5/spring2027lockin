@@ -1,19 +1,25 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
 (() => {
   const L = window.LockIn;
   if (!L) return;
 
+  const MODEL_URL = 'assets/harry.glb';
   const SKIN_SWATCHES = ['#f5d5be', '#e5b899', '#d29e76', '#c68b59', '#a66d43', '#84502e', '#5e361e'];
   const HAIR_SWATCHES = ['#111114', '#1b1411', '#312118', '#543521', '#784e2c', '#9c7244'];
 
   let subTab = 'face';
   let threeCtx = null;
+  let customModelUrl = null;
+  let statusMsg = `Looking for ${MODEL_URL}`;
 
   function ensureStyles() {
     if (document.getElementById('unit2b-styles')) return;
     const style = document.createElement('style');
     style.id = 'unit2b-styles';
     style.textContent = `
-      .locker-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 14px; align-items: start; }
+      .locker-grid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 14px; align-items: start; }
       .studio-stage {
         background:
           radial-gradient(ellipse 80% 45% at 50% 10%, rgba(56, 189, 248, 0.22), transparent 70%),
@@ -29,7 +35,7 @@
       }
       .three-viewport {
         width: 100%;
-        height: 430px;
+        height: 440px;
         border-radius: 11px;
         overflow: hidden;
         position: relative;
@@ -42,7 +48,7 @@
         bottom: 8px;
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(5, 9, 20, 0.75);
+        background: rgba(5, 9, 20, 0.78);
         border: 1px solid var(--border);
         border-radius: 999px;
         padding: 3px 10px;
@@ -51,6 +57,14 @@
         color: var(--muted);
         pointer-events: none;
         white-space: nowrap;
+      }
+      .studio-bar {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
       }
       .subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
       .subtab {
@@ -71,236 +85,71 @@
     document.head.appendChild(style);
   }
 
-  function capsuleLimb(radiusTop, radiusBottom, length, mat, segments = 16) {
-    const g = new THREE.Group();
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, length, segments), mat);
-    const capTop = new THREE.Mesh(new THREE.SphereGeometry(radiusTop, segments, 12), mat);
-    capTop.position.y = length * 0.5;
-    const capBot = new THREE.Mesh(new THREE.SphereGeometry(radiusBottom, segments, 12), mat);
-    capBot.position.y = -length * 0.5;
-    g.add(cyl, capTop, capBot);
-    return g;
-  }
-
-  function makeBadgeTex(jerseyColor, trimColor, num) {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = trimColor && trimColor !== jerseyColor ? trimColor : '#ffffff';
-    g.font = '900 156px system-ui, -apple-system, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(String(num || '27').slice(0, 3), 128, 134);
-    const tex = new THREE.CanvasTexture(c);
-    tex.needsUpdate = true;
-    return tex;
-  }
-
-  function buildPlayerMesh(av, player, eq) {
-    const root = new THREE.Group();
+  function applyCustomization(model, av, eq, ring, rim) {
     const jItem = L.getItem ? L.getItem(eq.jersey) : { color: '#6d4734', trim: '#e7d5c9' };
-    const sItem = L.getItem ? L.getItem(eq.shorts) : { color: '#0f172a', trim: '#334155' };
     const hbItem = L.getItem ? L.getItem(eq.headband) : { color: 'none' };
+
+    const skinCol = new THREE.Color(av.skinTone || '#c68b59');
+    const hairCol = new THREE.Color(av.hairColor || '#1b1411');
+    const jerseyCol = new THREE.Color(jItem.color || '#6d4734');
 
     const hN = (L.clamp(Number(av.heightIn) || 73, 62, 84) - 62) / 22;
     const wN = (L.clamp(Number(av.weightLbs) || 175, 120, 260) - 120) / 140;
-    const bN = (L.clamp(Number(av.bodyFat) || 13, 6, 30) - 6) / 24;
+    const jawScale = 0.92 + (Number(av.jawWidth ?? 50) / 100) * 0.16;
+    const hairScale = 0.88 + (Number(av.hairVolume ?? 68) / 100) * 0.26;
 
-    const skinM = new THREE.MeshStandardMaterial({ color: av.skinTone || '#c68b59', roughness: 0.48, metalness: 0.04 });
-    const hairM = new THREE.MeshStandardMaterial({ color: av.hairColor || '#1b1411', roughness: 0.84, metalness: 0.02 });
-    const jerM = new THREE.MeshStandardMaterial({ color: jItem.color || '#6d4734', roughness: 0.6, metalness: 0.05 });
-    const trimM = new THREE.MeshStandardMaterial({ color: jItem.trim || '#e7d5c9', roughness: 0.45 });
-    const shoM = new THREE.MeshStandardMaterial({ color: sItem.color || '#0f172a', roughness: 0.7 });
-    const snkM = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.36 });
-    const solM = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.9 });
+    let matchedParts = 0;
 
-    const tX = 0.92 + wN * 0.22 + (1 - bN) * 0.06;
-    const wX = 0.78 + wN * 0.2 + bN * 0.16;
-    const lR = 0.12 + wN * 0.036 + bN * 0.015;
+    model.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const key = `${obj.name || ''} ${obj.material.name || ''}`.toLowerCase();
+      const mat = obj.material.clone();
 
-    // Legs & sneakers
-    [-0.21, 0.21].forEach((x) => {
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.42), snkM);
-      shoe.position.set(x, 0.09, 0.08);
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.045, 0.44), solM);
-      sole.position.set(x, 0.022, 0.08);
-      const calf = capsuleLimb(lR * 0.92, lR * 0.68, 0.86, skinM);
-      calf.position.set(x, 0.76, 0);
-      const thigh = capsuleLimb(lR * 1.15, lR * 0.94, 0.76, shoM);
-      thigh.position.set(x, 1.54, 0);
-      root.add(shoe, sole, calf, thigh);
-    });
-
-    // Shorts
-    const shorts = new THREE.Mesh(
-      new THREE.LatheGeometry([
-        new THREE.Vector2(0.01, 0),
-        new THREE.Vector2(0.46 * wX, 0),
-        new THREE.Vector2(0.43 * wX, 0.34),
-        new THREE.Vector2(0.39 * wX, 0.56),
-        new THREE.Vector2(0.01, 0.56)
-      ], 28),
-      shoM
-    );
-    shorts.scale.set(1.06, 1, 0.72);
-    shorts.position.set(0, 1.78, 0);
-    root.add(shorts);
-
-    // Tapered jersey torso
-    const torso = new THREE.Mesh(
-      new THREE.LatheGeometry([
-        new THREE.Vector2(0.01, 0),
-        new THREE.Vector2(0.39 * wX, 0),
-        new THREE.Vector2(0.42 * wX, 0.35),
-        new THREE.Vector2(0.51 * tX, 0.82),
-        new THREE.Vector2(0.54 * tX, 1.1),
-        new THREE.Vector2(0.34 * tX, 1.24),
-        new THREE.Vector2(0.01, 1.24)
-      ], 32),
-      jerM
-    );
-    torso.scale.set(1.05, 1, 0.68);
-    torso.position.set(0, 2.3, 0);
-    root.add(torso);
-
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 10, 28), trimM);
-    collar.rotation.x = Math.PI * 0.5;
-    collar.position.set(0, 3.53, 0.01);
-    root.add(collar);
-
-    const badgeTex = makeBadgeTex(jItem.color, jItem.trim, player.jersey);
-    const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
-    const frontNum = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), badgeMat);
-    frontNum.position.set(0, 2.94, 0.365 * tX * 0.96);
-    const backNum = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), badgeMat);
-    backNum.position.set(0, 2.94, -0.365 * tX * 0.96);
-    backNum.rotation.y = Math.PI;
-    root.add(frontNum, backNum);
-
-    // Arms
-    [-1, 1].forEach((side) => {
-      const sx = side * (0.54 * tX + 0.04);
-      const upper = capsuleLimb(lR * 1.12, lR * 0.86, 0.68, skinM);
-      upper.position.set(sx + side * 0.09, 2.98, 0);
-      upper.rotation.z = side * 0.14;
-      const fore = capsuleLimb(lR * 0.84, lR * 0.62, 0.64, skinM);
-      fore.position.set(sx + side * 0.16, 2.3, 0.04);
-      fore.rotation.z = side * 0.04;
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(lR * 0.68, 14, 12), skinM);
-      hand.position.set(sx + side * 0.18, 1.93, 0.06);
-      root.add(upper, fore, hand);
-    });
-
-    const neck = capsuleLimb(0.14, 0.17, 0.32, skinM);
-    neck.position.set(0, 3.6, 0);
-    root.add(neck);
-
-    // Head + 2K sculpt sliders
-    const head = new THREE.Group();
-    head.position.set(0, 4.02, 0.02);
-    const jSc = 0.9 + (av.jawWidth / 100) * 0.16 + bN * 0.04;
-    const cSc = 0.94 + (av.chinHeight / 100) * 0.12;
-
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.355, 32, 24), skinM);
-    cranium.scale.set(0.95, 1.08, 0.96);
-    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.255, 24, 18), skinM);
-    jaw.position.set(0, -0.17, 0.055);
-    jaw.scale.set(jSc, 0.86 * cSc, 0.88);
-    head.add(cranium, jaw);
-
-    [-0.33, 0.33].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), skinM);
-      ear.scale.set(0.45, 1.05, 0.65);
-      ear.position.set(ex, 0, -0.01);
-      head.add(ear);
-    });
-
-    const eyeSp = 0.11 + (av.eyeSpacing / 100) * 0.032;
-    const eyeSz = 0.028 + (av.eyeSize / 100) * 0.01;
-    const eyeTilt = ((av.eyeTilt - 50) / 50) * 0.14;
-    const browT = 0.012 + (av.browThick / 100) * 0.012;
-    const scleraMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 });
-    const irisMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.15 });
-
-    [-1, 1].forEach((side) => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeSz, 14, 12), scleraMat);
-      eye.position.set(side * eyeSp, 0.055, 0.305);
-      eye.scale.set(1.25, 0.72, 0.5);
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(eyeSz * 0.55, 12, 10), irisMat);
-      iris.position.set(side * eyeSp, 0.055, 0.324);
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.105, browT, 0.026), hairM);
-      brow.position.set(side * eyeSp, 0.125, 0.312);
-      brow.rotation.z = side * -eyeTilt;
-      head.add(eye, iris, brow);
-    });
-
-    const nW = 0.034 + (av.noseWidth / 100) * 0.018;
-    const nL = 0.12 + (av.noseLength / 100) * 0.05;
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(nW * 0.85, nL, 0.07), skinM);
-    bridge.position.set(0, -0.015, 0.328);
-    bridge.rotation.x = 0.18;
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(nW * 0.7, 14, 12), skinM);
-    tip.position.set(0, -0.075, 0.352);
-    const mouth = new THREE.Mesh(
-      new THREE.BoxGeometry(0.095 + (av.mouthWidth / 100) * 0.035, 0.012 + (av.lipFull / 100) * 0.012, 0.03),
-      new THREE.MeshStandardMaterial({ color: '#7c3f3f', roughness: 0.55 })
-    );
-    mouth.position.set(0, -0.18, 0.318);
-    head.add(bridge, tip, mouth);
-
-    if (av.facialHair && av.facialHair !== 'none') {
-      const fhMat = new THREE.MeshStandardMaterial({
-        color: av.hairColor,
-        roughness: 0.9,
-        transparent: av.facialHair === 'stubble',
-        opacity: av.facialHair === 'stubble' ? 0.35 : 0.9
-      });
-      const fh =
-        av.facialHair === 'goatee'
-          ? new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), fhMat)
-          : new THREE.Mesh(new THREE.SphereGeometry(0.262, 20, 16), fhMat);
-      if (av.facialHair === 'goatee') {
-        fh.position.set(0, -0.25, 0.275);
-        fh.scale.set(1.05, 0.82, 0.45);
-      } else {
-        fh.position.set(0, -0.205, 0.068);
-        fh.scale.set(jSc * 1.01, 0.68, 0.86);
+      if (key.includes('skin') || key.includes('face') || key.includes('head') || key.includes('body')) {
+        if (mat.color) mat.color.copy(skinCol);
+        obj.material = mat;
+        if (key.includes('head')) obj.scale.x = jawScale;
+        matchedParts++;
+      } else if (key.includes('hair')) {
+        if (mat.color) mat.color.copy(hairCol);
+        obj.material = mat;
+        obj.scale.multiplyScalar(hairScale);
+        matchedParts++;
+      } else if (key.includes('jersey') || key.includes('shirt') || key.includes('top') || key.includes('outfit')) {
+        if (mat.color) mat.color.copy(jerseyCol);
+        obj.material = mat;
+        matchedParts++;
       }
-      head.add(fh);
-    }
+    });
 
-    if (hbItem && hbItem.color !== 'none') {
-      const hb = new THREE.Mesh(
-        new THREE.TorusGeometry(0.352, 0.034, 12, 36),
-        new THREE.MeshStandardMaterial({ color: hbItem.color, roughness: 0.72 })
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+
+    const targetHeight = 3.85 + hN * 0.45;
+    const baseScale = size.y > 0.0001 ? targetHeight / size.y : 1;
+    model.scale.multiplyScalar(baseScale);
+
+    model.scale.x *= 0.94 + wN * 0.16;
+    model.scale.z *= 0.94 + wN * 0.16;
+
+    const scaledBox = new THREE.Box3().setFromObject(model);
+    const scaledCenter = new THREE.Vector3();
+    scaledBox.getCenter(scaledCenter);
+    model.position.x -= scaledCenter.x;
+    model.position.z -= scaledCenter.z;
+    model.position.y -= scaledBox.min.y;
+
+    if (ring && ring.material && ring.material.color) {
+      ring.material.color.set(
+        hbItem && hbItem.color && hbItem.color !== 'none'
+          ? hbItem.color
+          : (jItem.color || '#38bdf8')
       );
-      hb.rotation.x = Math.PI * 0.5;
-      hb.position.set(0, 0.165, 0.01);
-      head.add(hb);
     }
-
-    const vol = 0.85 + ((av.hairVolume ?? 68) / 100) * 0.42;
-    const sweep = (((av.hairSweep ?? 65) - 50) / 50) * 0.09;
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.368, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.54), hairM);
-    cap.position.set(0, 0.05, -0.015);
-    head.add(cap);
-
-    if (av.hairStyle !== 'short-athletic') {
-      const waves = av.hairStyle === 'classic-taper' ? 4 : av.hairStyle === 'swept-flow-2b' ? 7 : 5;
-      for (let i = 0; i < waves; i++) {
-        const t = i / Math.max(1, waves - 1) - 0.5;
-        const clump = new THREE.Mesh(new THREE.SphereGeometry(0.105 * vol, 14, 12), hairM);
-        clump.position.set(t * 0.36 + sweep, 0.33 + 0.03 * vol - Math.abs(t) * 0.06, 0.06 + (1 - Math.abs(t)) * 0.1);
-        clump.scale.set(1.15, 0.58 * vol, 1.2);
-        clump.rotation.z = -t * 0.4 + sweep;
-        head.add(clump);
-      }
+    if (rim && rim.color) {
+      rim.color.set(matchedParts === 0 ? (jItem.trim || '#38bdf8') : '#38bdf8');
     }
-
-    root.add(head);
-    root.scale.set(1, 0.9 + hN * 0.2, 1);
-    return root;
   }
 
   L.dispose3D = () => {
@@ -310,23 +159,20 @@
     }
   };
 
-  function init3D(container) {
-    if (!window.THREE) {
-      container.innerHTML = `<div class="muted" style="padding:20px;text-align:center;">Three.js failed to load. Check the &lt;script&gt; tag in &lt;head&gt;.</div>`;
-      return;
-    }
+  function init3D(container, statusEl) {
     L.dispose3D();
 
-    const w = container.clientWidth || 340;
-    const h = container.clientHeight || 430;
+    const w = container.clientWidth || 350;
+    const h = container.clientHeight || 440;
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
-    cam.position.set(0, 2.7, 8.2);
-    cam.lookAt(0, 2.25, 0);
+    cam.position.set(0, 2.05, 6.2);
+    cam.lookAt(0, 1.85, 0);
 
     const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     ren.setSize(w, h);
+    ren.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(ren.domElement);
 
@@ -335,67 +181,100 @@
     hint.textContent = 'Drag to rotate 360° · Double-click to reset';
     container.appendChild(hint);
 
-    scene.add(new THREE.AmbientLight('#c7dcff', 0.72));
-    const key = new THREE.DirectionalLight('#ffffff', 1.35);
-    key.position.set(4, 7, 6);
+    scene.add(new THREE.AmbientLight('#dbeafe', 0.85));
+    const key = new THREE.DirectionalLight('#ffffff', 1.6);
+    key.position.set(3.5, 6, 5);
     scene.add(key);
-    const rim = new THREE.DirectionalLight('#38bdf8', 0.95);
-    rim.position.set(-5, 5, -4);
+    const rim = new THREE.DirectionalLight('#38bdf8', 1.1);
+    rim.position.set(-4, 4, -3.5);
     scene.add(rim);
 
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(1.75, 48),
+      new THREE.CircleGeometry(1.35, 48),
       new THREE.MeshStandardMaterial({ color: '#0c1b3a', roughness: 0.45, metalness: 0.35 })
     );
     floor.rotation.x = -Math.PI * 0.5;
     scene.add(floor);
 
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.66, 1.75, 48),
+      new THREE.RingGeometry(1.05, 1.14, 48),
       new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.55, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI * 0.5;
-    ring.position.y = 0.005;
+    ring.position.y = 0.01;
     scene.add(ring);
 
-    let grp = buildPlayerMesh(L.state.avatar, L.state.player, L.state.equipped);
-    scene.add(grp);
+    const pivot = new THREE.Group();
+    scene.add(pivot);
 
-    let rotY = 0.25, drag = false, lastX = 0, id = 0;
-    const dn = (e) => { drag = true; lastX = e.clientX || e.touches?.[0]?.clientX || 0; };
-    const mv = (e) => {
+    const loader = new GLTFLoader();
+    const sourceUrl = customModelUrl || MODEL_URL;
+    let activeModel = null;
+    let loadedTemplate = null;
+
+    const setStatus = (msg) => {
+      statusMsg = msg;
+      if (statusEl) statusEl.textContent = msg;
+    };
+
+    const mountModel = (template) => {
+      if (activeModel) pivot.remove(activeModel);
+      activeModel = template.clone(true);
+      applyCustomization(activeModel, L.state.avatar, L.state.equipped, ring, rim);
+      pivot.add(activeModel);
+    };
+
+    setStatus(`Loading ${customModelUrl ? 'local .glb' : MODEL_URL}...`);
+    loader.load(
+      sourceUrl,
+      (gltf) => {
+        loadedTemplate = gltf.scene || gltf.scenes?.[0];
+        if (!loadedTemplate) {
+          setStatus('GLB loaded with no scene root');
+          return;
+        }
+        mountModel(loadedTemplate);
+        setStatus(customModelUrl ? 'Custom .glb active' : `${MODEL_URL} active`);
+      },
+      undefined,
+      () => {
+        setStatus(`Missing ${MODEL_URL} — drop a .glb to preview`);
+      }
+    );
+
+    let rotY = 0.25, drag = false, lastX = 0, rafId = 0;
+    const onDown = (e) => { drag = true; lastX = e.clientX ?? e.touches?.[0]?.clientX ?? 0; };
+    const onMove = (e) => {
       if (!drag) return;
-      const x = e.clientX || e.touches?.[0]?.clientX || 0;
+      const x = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
       rotY += (x - lastX) * 0.012;
       lastX = x;
     };
-    const up = () => { drag = false; };
-    const db = () => { rotY = 0.25; };
+    const onUp = () => { drag = false; };
+    const onDbl = () => { rotY = 0.25; };
 
-    container.addEventListener('pointerdown', dn);
-    window.addEventListener('pointermove', mv);
-    window.addEventListener('pointerup', up);
-    container.addEventListener('dblclick', db);
+    container.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    container.addEventListener('dblclick', onDbl);
 
     const loop = () => {
-      id = requestAnimationFrame(loop);
-      grp.rotation.y = rotY;
+      rafId = requestAnimationFrame(loop);
+      pivot.rotation.y = rotY;
       ren.render(scene, cam);
     };
     loop();
 
     threeCtx = {
       rebuild() {
-        scene.remove(grp);
-        grp = buildPlayerMesh(L.state.avatar, L.state.player, L.state.equipped);
-        scene.add(grp);
+        if (loadedTemplate) mountModel(loadedTemplate);
       },
       dispose() {
-        cancelAnimationFrame(id);
-        container.removeEventListener('pointerdown', dn);
-        window.removeEventListener('pointermove', mv);
-        window.removeEventListener('pointerup', up);
-        container.removeEventListener('dblclick', db);
+        cancelAnimationFrame(rafId);
+        container.removeEventListener('pointerdown', onDown);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        container.removeEventListener('dblclick', onDbl);
         ren.dispose();
       }
     };
@@ -411,11 +290,16 @@
     container.innerHTML = `
       <div class="locker-grid">
         <div class="studio-stage">
-          <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-            <span class="muted" style="font-weight:800;">UNIT 2B · ROTATABLE 3D STUDIO</span>
-            <span class="vc-tag mono">${L.esc(vit.frame)}</span>
+          <div class="studio-bar">
+            <span class="muted" style="font-weight:800;">UNIT 2B · GLB STUDIO</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn" id="loadGlbBtn" style="padding:3px 8px;font-size:11px;">Load .GLB</button>
+              <span class="vc-tag mono">${L.esc(vit.frame)}</span>
+            </div>
           </div>
+          <input type="file" id="glbInput" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden />
           <div class="three-viewport" id="threeViewport"></div>
+          <div class="muted mono" id="glbStatus" style="width:100%;font-size:11px;text-align:left;">${L.esc(statusMsg)}</div>
           <div class="vitals-strip">
             <div class="vital-box"><div class="muted">STR</div><div class="mono" style="font-weight:900;font-size:16px;" id="vStr">${vit.strength}</div></div>
             <div class="vital-box"><div class="muted">SPD</div><div class="mono" style="font-weight:900;font-size:16px;" id="vSpd">${vit.speed}</div></div>
@@ -433,6 +317,17 @@
         </div>
       </div>
     `;
+
+    const glbInput = document.getElementById('glbInput');
+    document.getElementById('loadGlbBtn').onclick = () => glbInput.click();
+    glbInput.onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (customModelUrl) URL.revokeObjectURL(customModelUrl);
+      customModelUrl = URL.createObjectURL(file);
+      init3D(document.getElementById('threeViewport'), document.getElementById('glbStatus'));
+      glbInput.value = '';
+    };
 
     const sync = () => {
       const v = L.computeVitals ? L.computeVitals() : vit;
@@ -521,7 +416,7 @@
 
     container.querySelectorAll('[data-lt]').forEach((b) => b.onclick = () => { subTab = b.dataset.lt; drawSub(); });
     drawSub();
-    init3D(document.getElementById('threeViewport'));
+    init3D(document.getElementById('threeViewport'), document.getElementById('glbStatus'));
   };
 
   if (L.state && L.state.activeTab === 'Locker Room') {
