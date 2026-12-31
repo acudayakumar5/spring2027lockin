@@ -147,6 +147,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     model.position.x -= scaledCenter.x;
     model.position.z -= scaledCenter.z;
     model.position.y -= scaledBox.min.y;
+    console.log('HARRY BOX:', size, scaledSize, 'baseScale:', baseScale);
 
    if (cam) {
       cam.position.set(0, 1.45, 3.2);
