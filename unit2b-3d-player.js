@@ -1,30 +1,25 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-
 (() => {
   const L = window.LockIn;
   if (!L) return;
 
-  const MODEL_URL = 'assets/harry.glb';
-  const SKIN_SWATCHES = ['#f5d5be', '#e5b899', '#d29e76', '#c68b59', '#a66d43', '#84502e', '#5e361e'];
-  const HAIR_SWATCHES = ['#111114', '#1b1411', '#312118', '#543521', '#784e2c', '#9c7244'];
+  const SKIN_SWATCHES = ['#f6d7c0', '#e7bc9c', '#d5a179', '#c58a59', '#a56c42', '#824f2d', '#5c351e'];
+  const HAIR_SWATCHES = ['#0f0f12', '#1d1512', '#332218', '#573722', '#7d522f', '#a47746'];
 
   let subTab = 'face';
-  let threeCtx = null;
-  let customModelUrl = null;
-  let statusMsg = `Looking for ${MODEL_URL}`;
+  let viewMode = 'full'; // 'full' | 'closeup'
+  let pointer = { x: 0, y: 0, active: false };
 
   function ensureStyles() {
     if (document.getElementById('unit2b-styles')) return;
     const style = document.createElement('style');
     style.id = 'unit2b-styles';
     style.textContent = `
-      .locker-grid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 14px; align-items: start; }
+      .locker-grid { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 14px; align-items: start; }
       .studio-stage {
         background:
-          radial-gradient(ellipse 80% 45% at 50% 10%, rgba(56, 189, 248, 0.22), transparent 70%),
-          radial-gradient(ellipse 75% 20% at 50% 94%, rgba(75, 156, 211, 0.26), transparent 75%),
-          linear-gradient(180deg, #0b1630 0%, #060d1f 68%, #030712 100%);
+          radial-gradient(ellipse 85% 45% at 50% 8%, rgba(56, 189, 248, 0.24), transparent 70%),
+          radial-gradient(ellipse 75% 24% at 50% 96%, rgba(56, 189, 248, 0.28), transparent 75%),
+          linear-gradient(180deg, #0b1733 0%, #060d1f 68%, #030712 100%);
         border: 1px solid var(--border);
         border-radius: 14px;
         padding: 12px;
@@ -33,25 +28,88 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         align-items: center;
         gap: 10px;
       }
-      .three-viewport {
+      .studio-2d-viewport {
         width: 100%;
-        height: 440px;
-        border-radius: 11px;
+        height: 455px;
+        border-radius: 12px;
         overflow: hidden;
         position: relative;
-        cursor: grab;
-        touch-action: none;
+        border: 1px solid rgba(56, 189, 248, 0.26);
+        background: #040917;
+        cursor: crosshair;
       }
-      .three-viewport:active { cursor: grabbing; }
-      .three-hint {
+      .studio-2d-viewport canvas.main-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .corner-headshot-pip {
         position: absolute;
-        bottom: 8px;
+        top: 10px;
+        right: 10px;
+        width: 92px;
+        height: 92px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: linear-gradient(180deg, rgba(15,23,42,0.95), rgba(2,6,23,0.98));
+        border: 1.5px solid rgba(56, 189, 248, 0.75);
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.28);
+        pointer-events: none;
+      }
+      .corner-headshot-pip canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .corner-pip-label {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 8.5px;
+        font-weight: 900;
+        letter-spacing: 0.09em;
+        color: #bae6fd;
+        background: rgba(2, 6, 23, 0.82);
+        padding: 2px 0;
+      }
+      .hud-top-left {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        z-index: 2;
+      }
+      .hud-chip {
+        font-size: 10px;
+        font-weight: 800;
+        color: #bae6fd;
+        background: rgba(2, 6, 23, 0.78);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 7px;
+        padding: 4px 8px;
+      }
+      .hud-toggle {
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .hud-toggle:hover {
+        background: rgba(56, 189, 248, 0.24);
+        border-color: #38bdf8;
+        color: #fff;
+      }
+      .hud-bottom {
+        position: absolute;
+        bottom: 9px;
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(5, 9, 20, 0.78);
-        border: 1px solid var(--border);
+        background: rgba(5, 9, 20, 0.84);
+        border: 1px solid rgba(148, 163, 184, 0.28);
         border-radius: 999px;
-        padding: 3px 10px;
+        padding: 3px 11px;
         font-size: 10.5px;
         font-weight: 700;
         color: var(--muted);
@@ -85,196 +143,495 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     document.head.appendChild(style);
   }
 
-  function applyCustomization(model, av, eq, ring, rim, cam) {
-    const jItem = L.getItem ? L.getItem(eq.jersey) : { color: '#6d4734', trim: '#e7d5c9' };
+  function hexRgb(hex, fallback = [198, 139, 89]) {
+    const c = (hex || '').replace('#', '').trim();
+    if (c.length === 3) {
+      return [
+        parseInt(c[0] + c[0], 16),
+        parseInt(c[1] + c[1], 16),
+        parseInt(c[2] + c[2], 16)
+      ];
+    }
+    if (c.length === 6) {
+      return [
+        parseInt(c.slice(0, 2), 16),
+        parseInt(c.slice(2, 4), 16),
+        parseInt(c.slice(4, 6), 16)
+      ];
+    }
+    return fallback;
+  }
+
+  function rgba(hex, a) {
+    const [r, g, b] = hexRgb(hex);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function shiftHex(hex, delta) {
+    const [r, g, b] = hexRgb(hex);
+    const cl = (v) => Math.max(0, Math.min(255, Math.round(v + delta)));
+    return `rgb(${cl(r)},${cl(g)},${cl(b)})`;
+  }
+
+  function drawHeadAndFace(ctx, s, cx, cy, scale, lookX, lookY) {
+    const av = s.avatar || {};
+    const eq = s.equipped || {};
     const hbItem = L.getItem ? L.getItem(eq.headband) : { color: 'none' };
 
-    const skinCol = new THREE.Color(av.skinTone || '#c68b59');
-    const hairCol = new THREE.Color(av.hairColor || '#1b1411');
-    const jerseyCol = new THREE.Color(jItem.color || '#6d4734');
+    const skin = av.skinTone || '#c58a59';
+    const hair = av.hairColor || '#1d1512';
+
+    const jaw = ((Number(av.jawWidth) || 50) - 50) / 50;          // -1..1
+    const chin = ((Number(av.chinHeight) || 50) - 50) / 50;        // -1..1
+    const eyeSize = 0.72 + ((Number(av.eyeSize) || 50) / 100) * 0.65;
+    const eyeGap = (17 + ((Number(av.eyeSpacing) || 50) / 100) * 10) * scale;
+    const eyeTilt = ((Number(av.eyeTilt) || 50) - 50) / 50;        // -1..1
+    const browT = (2.4 + ((Number(av.browThick) || 50) / 100) * 4.2) * scale;
+    const noseW = (6 + ((Number(av.noseWidth) || 50) / 100) * 7) * scale;
+    const noseL = (14 + ((Number(av.noseLength) || 50) / 100) * 9) * scale;
+    const mouthW = (16 + ((Number(av.mouthWidth) || 50) / 100) * 13) * scale;
+    const lipF = (2.2 + ((Number(av.lipFull) || 50) / 100) * 3.8) * scale;
+
+    const hairVol = ((Number(av.hairVolume) || 55) / 100) * scale;
+    const hairSweep = (((Number(av.hairSweep) || 50) - 50) / 50) * 14 * scale;
+    const style = av.hairStyle || 'messy-wavy-2ab';
+    const facial = av.facialHair || 'none';
+
+    const headW = (44 + jaw * 8.5) * scale;
+    const headTop = cy - 58 * scale;
+    const headBot = cy + (54 + chin * 10) * scale;
+    const px = lookX * 4.5 * scale;
+    const py = lookY * 2.5 * scale;
+
+    // Ears
+    for (const dir of [-1, 1]) {
+      const ex = cx + dir * (headW - 1 * scale);
+      const ey = cy + 4 * scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 8.5 * scale, 15 * scale, dir * 0.14, 0, Math.PI * 2);
+      ctx.fillStyle = shiftHex(skin, -14);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(ex - dir * 1.2 * scale, ey, 4.2 * scale, 9 * scale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = shiftHex(skin, -28);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Sculpted Head Silhouette (Bezier jaw & chin)
+    ctx.save();
+    const headGrad = ctx.createLinearGradient(cx - headW, headTop, cx + headW, headBot);
+    headGrad.addColorStop(0, shiftHex(skin, 20));
+    headGrad.addColorStop(0.55, skin);
+    headGrad.addColorStop(1, shiftHex(skin, -24));
+
+    ctx.beginPath();
+    ctx.moveTo(cx, headTop);
+    ctx.bezierCurveTo(cx + headW * 1.05, headTop, cx + headW * 1.08, cy + 8 * scale, cx + headW * (0.72 + jaw * 0.22), cy + 34 * scale);
+    ctx.bezierCurveTo(cx + headW * (0.42 + jaw * 0.15), headBot - 2 * scale, cx + 10 * scale, headBot + 4 * scale, cx, headBot + 4 * scale);
+    ctx.bezierCurveTo(cx - 10 * scale, headBot + 4 * scale, cx - headW * (0.42 + jaw * 0.15), headBot - 2 * scale, cx - headW * (0.72 + jaw * 0.22), cy + 34 * scale);
+    ctx.bezierCurveTo(cx - headW * 1.08, cy + 8 * scale, cx - headW * 1.05, headTop, cx, headTop);
+    ctx.closePath();
+    ctx.fillStyle = headGrad;
+    ctx.fill();
+
+    // Subtle side rim light + cheek occlusion
+    ctx.clip();
+    const rimGrad = ctx.createRadialGradient(cx + headW * 0.78, cy - 8 * scale, 2, cx, cy, headW * 1.45);
+    rimGrad.addColorStop(0, 'rgba(125, 211, 252, 0.22)');
+    rimGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = rimGrad;
+    ctx.fillRect(cx - headW * 1.5, headTop - 30 * scale, headW * 3, (headBot - headTop) + 60 * scale);
+
+    // Cheekbone highlights
+    ctx.fillStyle = rgba(shiftHex(skin, 28), 0.22);
+    ctx.beginPath();
+    ctx.ellipse(cx - headW * 0.45, cy + 8 * scale, 11 * scale, 6 * scale, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(cx + headW * 0.45, cy + 8 * scale, 11 * scale, 6 * scale, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Facial Hair (inside head clip)
+    if (facial !== 'none') {
+      ctx.save();
+      const beardGrad = ctx.createLinearGradient(cx, cy + 12 * scale, cx, headBot + 6 * scale);
+      beardGrad.addColorStop(0, rgba(hair, 0.08));
+      beardGrad.addColorStop(0.45, rgba(hair, facial === 'stubble' ? 0.34 : 0.88));
+      beardGrad.addColorStop(1, rgba(hair, facial === 'stubble' ? 0.45 : 0.96));
+      ctx.fillStyle = beardGrad;
+      if (facial === 'goatee') {
+        ctx.beginPath();
+        ctx.ellipse(cx + px * 0.4, cy + 36 * scale + chin * 4 * scale, 13 * scale, 16 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(cx - headW * 0.92, cy + 14 * scale);
+        ctx.quadraticCurveTo(cx, headBot + 10 * scale, cx + headW * 0.92, cy + 14 * scale);
+        ctx.lineTo(cx + headW * 0.72, cy + 44 * scale);
+        ctx.quadraticCurveTo(cx, cy + 50 * scale, cx - headW * 0.72, cy + 44 * scale);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Eyes (shifted subtly with lookX/lookY)
+    const eyeY = cy - 4 * scale;
+    for (const dir of [-1, 1]) {
+      const ex = cx + dir * eyeGap + px * 0.55;
+      const ey = eyeY + py * 0.45;
+      const tiltAngle = -dir * eyeTilt * 0.22;
+
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(tiltAngle);
+
+      // Sclera
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9.5 * scale * eyeSize, 5.2 * scale * eyeSize, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fill();
+
+      // Iris & Pupil
+      ctx.beginPath();
+      ctx.arc(px * 0.25, py * 0.2, 4.1 * scale * eyeSize, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b2416';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px * 0.25, py * 0.2, 1.9 * scale * eyeSize, 0, Math.PI * 2);
+      ctx.fillStyle = '#050811';
+      ctx.fill();
+
+      // Catchlight
+      ctx.beginPath();
+      ctx.arc(px * 0.25 + 1.5 * scale, py * 0.2 - 1.6 * scale, 1.35 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Upper Eyelid
+      ctx.beginPath();
+      ctx.moveTo(-10.2 * scale * eyeSize, 0.5 * scale);
+      ctx.quadraticCurveTo(0, -6.6 * scale * eyeSize, 10.2 * scale * eyeSize, 0.5 * scale);
+      ctx.strokeStyle = '#0b1020';
+      ctx.lineWidth = 2.4 * scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Sculpted Eyebrows
+    for (const dir of [-1, 1]) {
+      const bx = cx + dir * eyeGap + px * 0.4;
+      const by = eyeY - 11.5 * scale + py * 0.35;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bx - dir * 11 * scale, by + eyeTilt * 3.5 * scale);
+      ctx.quadraticCurveTo(bx, by - (4.5 + eyeTilt * 2) * scale, bx + dir * 11 * scale, by - eyeTilt * 2.5 * scale);
+      ctx.strokeStyle = hair;
+      ctx.lineWidth = browT;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Nose Bridge & Tip
+    ctx.save();
+    const nx = cx + px * 0.45;
+    const ny = eyeY + 2 * scale;
+    ctx.beginPath();
+    ctx.moveTo(nx - 2.2 * scale, ny);
+    ctx.lineTo(nx - noseW * 0.52, ny + noseL);
+    ctx.quadraticCurveTo(nx, ny + noseL + 4.5 * scale, nx + noseW * 0.52, ny + noseL);
+    ctx.strokeStyle = shiftHex(skin, -34);
+    ctx.lineWidth = 2.1 * scale;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Nostrils
+    ctx.fillStyle = shiftHex(skin, -48);
+    ctx.beginPath();
+    ctx.ellipse(nx - noseW * 0.34, ny + noseL + 1.2 * scale, 2.2 * scale, 1.3 * scale, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(nx + noseW * 0.34, ny + noseL + 1.2 * scale, 2.2 * scale, 1.3 * scale, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Sculpted Lips
+    const my = cy + 31 * scale + chin * 2.2 * scale;
+    const mx = cx + px * 0.35;
+    ctx.save();
+    // Upper lip
+    ctx.beginPath();
+    ctx.moveTo(mx - mouthW * 0.5, my);
+    ctx.quadraticCurveTo(mx - mouthW * 0.2, my - lipF * 1.15, mx, my - lipF * 0.55);
+    ctx.quadraticCurveTo(mx + mouthW * 0.2, my - lipF * 1.15, mx + mouthW * 0.5, my);
+    ctx.quadraticCurveTo(mx, my + lipF * 0.35, mx - mouthW * 0.5, my);
+    ctx.fillStyle = shiftHex(skin, -36);
+    ctx.fill();
+    // Lower lip
+    ctx.beginPath();
+    ctx.moveTo(mx - mouthW * 0.44, my + 0.5 * scale);
+    ctx.quadraticCurveTo(mx, my + lipF * 1.85, mx + mouthW * 0.44, my + 0.5 * scale);
+    ctx.fillStyle = shiftHex(skin, -20);
+    ctx.fill();
+    ctx.restore();
+
+    // Headband (if equipped)
+    if (hbItem && hbItem.color && hbItem.color !== 'none') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(cx - headW * 0.98, headTop + 18 * scale, headW * 1.96, 11 * scale, 5 * scale);
+      ctx.fillStyle = hbItem.color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(2,6,23,0.6)';
+      ctx.lineWidth = 1.5 * scale;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Layered Hair Styles
+    ctx.save();
+    const hairGrad = ctx.createLinearGradient(cx - headW, headTop - 36 * hairVol, cx + headW, cy);
+    hairGrad.addColorStop(0, shiftHex(hair, 28));
+    hairGrad.addColorStop(0.55, hair);
+    hairGrad.addColorStop(1, shiftHex(hair, -18));
+    ctx.fillStyle = hairGrad;
+
+    ctx.beginPath();
+    if (style === 'short-athletic') {
+      ctx.moveTo(cx - headW * 0.98, cy - 8 * scale);
+      ctx.quadraticCurveTo(cx + hairSweep * 0.3, headTop - 16 * hairVol, cx + headW * 0.98, cy - 8 * scale);
+      ctx.quadraticCurveTo(cx, headTop + 12 * scale, cx - headW * 0.98, cy - 8 * scale);
+    } else if (style === 'classic-taper') {
+      ctx.moveTo(cx - headW * 1.04, cy + 4 * scale);
+      ctx.bezierCurveTo(cx - headW * 1.12, headTop - 28 * hairVol, cx + headW * 1.12, headTop - 30 * hairVol, cx + headW * 1.04, cy + 4 * scale);
+      ctx.quadraticCurveTo(cx + hairSweep * 0.5, headTop + 6 * scale, cx - headW * 1.04, cy + 4 * scale);
+    } else if (style === 'textured-curtain-2a') {
+      ctx.moveTo(cx - headW * 1.12, cy + 16 * scale);
+      ctx.bezierCurveTo(cx - headW * 1.25, headTop - 36 * hairVol, cx + headW * 1.25, headTop - 36 * hairVol, cx + headW * 1.12, cy + 16 * scale);
+      ctx.lineTo(cx + headW * 0.55, headTop + 14 * scale);
+      ctx.lineTo(cx + hairSweep * 0.35, headTop + 26 * scale);
+      ctx.lineTo(cx - headW * 0.55, headTop + 14 * scale);
+      ctx.closePath();
+    } else if (style === 'swept-flow-2b') {
+      ctx.moveTo(cx - headW * 1.14, cy + 18 * scale);
+      ctx.bezierCurveTo(cx - headW * 1.15 + hairSweep, headTop - 44 * hairVol, cx + headW * 1.25 + hairSweep, headTop - 40 * hairVol, cx + headW * 1.12, cy + 14 * scale);
+      ctx.quadraticCurveTo(cx + hairSweep, headTop + 10 * scale, cx - headW * 1.14, cy + 18 * scale);
+    } else {
+      // messy-wavy-2ab
+      ctx.moveTo(cx - headW * 1.15, cy + 14 * scale);
+      ctx.bezierCurveTo(cx - headW * 1.25, headTop - 34 * hairVol, cx - 10 * scale + hairSweep, headTop - 52 * hairVol, cx + 14 * scale + hairSweep, headTop - 42 * hairVol);
+      ctx.bezierCurveTo(cx + headW * 1.28, headTop - 32 * hairVol, cx + headW * 1.15, cy + 14 * scale, cx + headW * 0.92, cy + 6 * scale);
+      ctx.quadraticCurveTo(cx + headW * 0.45 + hairSweep * 0.4, headTop + 4 * scale, cx + hairSweep * 0.2, headTop + 20 * scale);
+      ctx.quadraticCurveTo(cx - headW * 0.45, headTop + 6 * scale, cx - headW * 1.15, cy + 14 * scale);
+    }
+    ctx.fill();
+
+    // Strand highlights
+    ctx.strokeStyle = rgba(shiftHex(hair, 42), 0.45);
+    ctx.lineWidth = 2.2 * scale;
+    ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const sx = cx + i * 11 * scale + hairSweep * 0.35;
+      ctx.beginPath();
+      ctx.moveTo(sx, headTop + 4 * scale);
+      ctx.quadraticCurveTo(sx + hairSweep * 0.4, headTop - 16 * hairVol, sx + i * 3 * scale + hairSweep * 0.6, cy - 6 * scale);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderMainScene(canvas, s, lookX, lookY, closeup) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 376;
+    const h = canvas.clientHeight || 455;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Studio backdrop & grid
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.22, 20, w * 0.5, h * 0.55, h * 0.72);
+    bg.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+    bg.addColorStop(0.65, 'rgba(7, 15, 34, 0.92)');
+    bg.addColorStop(1, 'rgba(2, 6, 17, 1)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 26) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 26) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const av = s.avatar || {};
+    const eq = s.equipped || {};
+    const jItem = L.getItem ? L.getItem(eq.jersey) : { color: '#13294b', trim: '#7bafd4' };
+    const jersey = jItem.color || '#13294b';
+    const trim = jItem.trim || '#7bafd4';
+    const skin = av.skinTone || '#c58a59';
+    const num = L.esc((s.player && s.player.jersey) || '27');
 
     const hN = (L.clamp(Number(av.heightIn) || 73, 62, 84) - 62) / 22;
     const wN = (L.clamp(Number(av.weightLbs) || 175, 120, 260) - 120) / 140;
+    const bfN = (L.clamp(Number(av.bodyFat) || 12, 6, 30) - 6) / 24;
 
-    let matchedParts = 0;
-
-    model.traverse((obj) => {
-      if (!obj.isMesh || !obj.material) return;
-      obj.frustumCulled = false;
-      const key = `${obj.name || ''} ${obj.material.name || ''}`.toLowerCase();
-      const mat = obj.material.clone();
-
-      if (key.includes('skin') || key.includes('face') || key.includes('head')) {
-        if (mat.color) mat.color.copy(skinCol);
-        obj.material = mat;
-        matchedParts++;
-      } else if (key.includes('hair')) {
-        if (mat.color) mat.color.copy(hairCol);
-        obj.material = mat;
-        matchedParts++;
-      } else if (key.includes('jersey') || key.includes('shirt') || key.includes('top') || key.includes('outfit')) {
-        if (mat.color) mat.color.copy(jerseyCol);
-        obj.material = mat;
-        matchedParts++;
-      }
-    });
-
-// Ready Player Me GLBs are exported at ~1.7m tall with feet at y = 0.
-    // Bypass Box3 so hidden bones/transforms don't shrink or bury him.
-    const baseScale = 1.65;
-    model.scale.set(
-      baseScale * (0.95 + wN * 0.14),
-      baseScale * (0.98 + hN * 0.08),
-      baseScale * (0.95 + wN * 0.14)
-    );
-    model.position.set(0, 0, 0);
-    model.updateMatrixWorld(true);
-    
-   if (cam) {
-      cam.position.set(0, 1.55, 4.2);
-      cam.lookAt(0, 1.35, 0);
-      cam.updateProjectionMatrix();
+    if (closeup) {
+      drawHeadAndFace(ctx, s, w * 0.5, h * 0.52, 2.35, lookX, lookY);
+      ctx.restore();
+      return;
     }
 
-    if (ring && ring.material && ring.material.color) {
-      ring.material.color.set(
-        hbItem && hbItem.color && hbItem.color !== 'none'
-          ? hbItem.color
-          : (jItem.color || '#38bdf8')
-      );
+    const floorY = h - 42;
+    // Glowing Pedestal
+    const pedGrad = ctx.createRadialGradient(w * 0.5, floorY, 8, w * 0.5, floorY, 130);
+    pedGrad.addColorStop(0, 'rgba(56, 189, 248, 0.52)');
+    pedGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = pedGrad;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, floorY, 126, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, floorY, 102, 18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const cx = w * 0.5 + lookX * 8;
+    const scaleY = 0.93 + hN * 0.11;
+    const shoulderW = 68 + wN * 20 + bfN * 9;
+    const waistW = 42 + wN * 14 + bfN * 16;
+    const hipW = 48 + wN * 14 + bfN * 14;
+    const legW = 22 + wN * 7 + bfN * 4;
+
+    const neckY = 122;
+    const shoulderY = 148;
+    const waistY = shoulderY + 114 * scaleY;
+    const hipY = waistY + 46 * scaleY;
+    const shoeY = floorY - 8;
+
+    // Legs
+    const legGrad = ctx.createLinearGradient(0, hipY, 0, shoeY);
+    legGrad.addColorStop(0, skin);
+    legGrad.addColorStop(1, shiftHex(skin, -26));
+    for (const dir of [-1, 1]) {
+      const lx = cx + dir * (hipW * 0.52);
+      ctx.beginPath();
+      ctx.roundRect(lx - legW * 0.5, hipY - 10, legW, shoeY - hipY - 22, 10);
+      ctx.fillStyle = legGrad;
+      ctx.fill();
+
+      // Socks
+      ctx.beginPath();
+      ctx.roundRect(lx - legW * 0.52, shoeY - 34, legW * 1.04, 28, 5);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fill();
+
+      // Sneakers
+      ctx.beginPath();
+      ctx.roundRect(lx - legW * 0.62 + dir * 4, shoeY - 12, legW * 1.32, 18, 7);
+      ctx.fillStyle = jersey;
+      ctx.fill();
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
     }
-    if (rim && rim.color) {
-      rim.color.set(matchedParts === 0 ? (jItem.trim || '#38bdf8') : '#38bdf8');
+
+    // Shorts
+    ctx.beginPath();
+    ctx.moveTo(cx - waistW, waistY - 8);
+    ctx.lineTo(cx + waistW, waistY - 8);
+    ctx.lineTo(cx + hipW + 10, hipY + 12);
+    ctx.lineTo(cx + 6, hipY + 6);
+    ctx.lineTo(cx, hipY + 22);
+    ctx.lineTo(cx - 6, hipY + 6);
+    ctx.lineTo(cx - hipW - 10, hipY + 12);
+    ctx.closePath();
+    ctx.fillStyle = shiftHex(jersey, -16);
+    ctx.fill();
+    ctx.strokeStyle = trim;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Arms
+    const armThick = 17 + wN * 6 + bfN * 4;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dir * (shoulderW - 8), shoulderY + 10);
+      ctx.quadraticCurveTo(cx + dir * (shoulderW + 18), shoulderY + 86, cx + dir * (shoulderW + 6), waistY + 14);
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = armThick;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Hand
+      ctx.beginPath();
+      ctx.ellipse(cx + dir * (shoulderW + 6), waistY + 24, armThick * 0.48, armThick * 0.65, dir * 0.15, 0, Math.PI * 2);
+      ctx.fillStyle = shiftHex(skin, -12);
+      ctx.fill();
     }
+
+    // Neck
+    ctx.beginPath();
+    ctx.roundRect(cx - 14, neckY - 8, 28, 34, 10);
+    ctx.fillStyle = shiftHex(skin, -22);
+    ctx.fill();
+
+    // Jersey Torso
+    const jGrad = ctx.createLinearGradient(cx - shoulderW, shoulderY, cx + shoulderW, waistY);
+    jGrad.addColorStop(0, shiftHex(jersey, 24));
+    jGrad.addColorStop(0.5, jersey);
+    jGrad.addColorStop(1, shiftHex(jersey, -24));
+    ctx.beginPath();
+    ctx.moveTo(cx - shoulderW * 0.72, shoulderY);
+    ctx.lineTo(cx + shoulderW * 0.72, shoulderY);
+    ctx.lineTo(cx + waistW, waistY);
+    ctx.lineTo(cx - waistW, waistY);
+    ctx.closePath();
+    ctx.fillStyle = jGrad;
+    ctx.fill();
+    ctx.strokeStyle = trim;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Jersey Number
+    ctx.fillStyle = trim;
+    ctx.font = '900 42px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(num, cx, shoulderY + (waistY - shoulderY) * 0.56);
+
+    // Sculpted Head & Face
+    drawHeadAndFace(ctx, s, cx, 86, 0.92, lookX, lookY);
+
+    ctx.restore();
   }
 
-  L.dispose3D = () => {
-    if (threeCtx) {
-      threeCtx.dispose();
-      threeCtx = null;
-    }
-  };
-
-  function init3D(container, statusEl) {
-    L.dispose3D();
-
-    const w = container.clientWidth || 350;
-    const h = container.clientHeight || 440;
-    const scene = new THREE.Scene();
-    const cam = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
-    cam.position.set(0, 2.05, 6.2);
-    cam.lookAt(0, 1.85, 0);
-
-    const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    ren.setSize(w, h);
-    ren.outputColorSpace = THREE.SRGBColorSpace;
-    container.innerHTML = '';
-    container.appendChild(ren.domElement);
-
-    const hint = document.createElement('div');
-    hint.className = 'three-hint';
-    hint.textContent = 'Drag to rotate 360° · Double-click to reset';
-    container.appendChild(hint);
-
-    scene.add(new THREE.AmbientLight('#dbeafe', 0.85));
-    const key = new THREE.DirectionalLight('#ffffff', 1.6);
-    key.position.set(3.5, 6, 5);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight('#38bdf8', 1.1);
-    rim.position.set(-4, 4, -3.5);
-    scene.add(rim);
-
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(1.35, 48),
-      new THREE.MeshStandardMaterial({ color: '#0c1b3a', roughness: 0.45, metalness: 0.35 })
-    );
-    floor.rotation.x = -Math.PI * 0.5;
-    scene.add(floor);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.05, 1.14, 48),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.55, side: THREE.DoubleSide })
-    );
-    ring.rotation.x = -Math.PI * 0.5;
-    ring.position.y = 0.01;
-    scene.add(ring);
-
-    const pivot = new THREE.Group();
-    scene.add(pivot);
-
-    const loader = new GLTFLoader();
-    const sourceUrl = customModelUrl || MODEL_URL;
-    let activeModel = null;
-    let loadedTemplate = null;
-
-    const setStatus = (msg) => {
-      statusMsg = msg;
-      if (statusEl) statusEl.textContent = msg;
-    };
-
-    const mountModel = (template) => {
-      if (activeModel) pivot.remove(activeModel);
-      activeModel = template.clone(true);
-      applyCustomization(activeModel, L.state.avatar, L.state.equipped, ring, rim, cam);
-      pivot.add(activeModel);
-    };
-
-    setStatus(`Loading ${customModelUrl ? 'local .glb' : MODEL_URL}...`);
-    loader.load(
-      sourceUrl,
-      (gltf) => {
-        loadedTemplate = gltf.scene || gltf.scenes?.[0];
-        if (!loadedTemplate) {
-          setStatus('GLB loaded with no scene root');
-          return;
-        }
-        mountModel(loadedTemplate);
-        setStatus(customModelUrl ? 'Custom .glb active' : `${MODEL_URL} active`);
-      },
-      undefined,
-      () => {
-        setStatus(`Missing ${MODEL_URL} — drop a .glb to preview`);
-      }
-    );
-
-    let rotY = 0.25, drag = false, lastX = 0, rafId = 0;
-    const onDown = (e) => { drag = true; lastX = e.clientX ?? e.touches?.[0]?.clientX ?? 0; };
-    const onMove = (e) => {
-      if (!drag) return;
-      const x = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
-      rotY += (x - lastX) * 0.012;
-      lastX = x;
-    };
-    const onUp = () => { drag = false; };
-    const onDbl = () => { rotY = 0.25; };
-
-    container.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    container.addEventListener('dblclick', onDbl);
-
-    const loop = () => {
-      rafId = requestAnimationFrame(loop);
-      pivot.rotation.y = rotY;
-      ren.render(scene, cam);
-    };
-    loop();
-
-    threeCtx = {
-      rebuild() {
-        if (loadedTemplate) mountModel(loadedTemplate);
-      },
-      dispose() {
-        cancelAnimationFrame(rafId);
-        container.removeEventListener('pointerdown', onDown);
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        container.removeEventListener('dblclick', onDbl);
-        ren.dispose();
-      }
-    };
+  function renderPipHeadshot(canvas, s) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 92;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#040917';
+    ctx.fillRect(0, 0, size, size);
+    drawHeadAndFace(ctx, s, size * 0.5, size * 0.52, 0.78, pointer.x * 0.5, pointer.y * 0.5);
+    ctx.restore();
   }
+
+  L.dispose3D = () => {};
 
   L.renderLocker = (container) => {
     ensureStyles();
@@ -287,15 +644,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       <div class="locker-grid">
         <div class="studio-stage">
           <div class="studio-bar">
-            <span class="muted" style="font-weight:800;">UNIT 2B · GLB STUDIO</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <button type="button" class="btn" id="loadGlbBtn" style="padding:3px 8px;font-size:11px;">Load .GLB</button>
-              <span class="vc-tag mono">${L.esc(vit.frame)}</span>
-            </div>
+            <span class="muted" style="font-weight:800;">UNIT 2B · HD 2D STUDIO</span>
+            <span class="vc-tag mono">${L.esc(vit.frame)}</span>
           </div>
-          <input type="file" id="glbInput" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden />
-          <div class="three-viewport" id="threeViewport"></div>
-          <div class="muted mono" id="glbStatus" style="width:100%;font-size:11px;text-align:left;">${L.esc(statusMsg)}</div>
+          <div class="studio-2d-viewport" id="studio2dViewport">
+            <div class="hud-top-left">
+              <span class="hud-chip mono" id="hudMetrics">${L.esc(L.fmtHeight(av.heightIn))} · ${av.weightLbs} LB</span>
+              <button type="button" class="hud-chip hud-toggle mono" id="toggleCamMode">${viewMode === 'full' ? 'FACE CAM' : 'FULL BODY'}</button>
+            </div>
+            <div class="corner-headshot-pip">
+              <canvas id="pipCanvas"></canvas>
+              <div class="corner-pip-label">LIVE CAM</div>
+            </div>
+            <canvas class="main-canvas" id="mainCanvas"></canvas>
+            <div class="hud-bottom">Move cursor to track eyes · Toggle Face Cam for detail</div>
+          </div>
           <div class="vitals-strip">
             <div class="vital-box"><div class="muted">STR</div><div class="mono" style="font-weight:900;font-size:16px;" id="vStr">${vit.strength}</div></div>
             <div class="vital-box"><div class="muted">SPD</div><div class="mono" style="font-weight:900;font-size:16px;" id="vSpd">${vit.speed}</div></div>
@@ -314,15 +677,31 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       </div>
     `;
 
-    const glbInput = document.getElementById('glbInput');
-    document.getElementById('loadGlbBtn').onclick = () => glbInput.click();
-    glbInput.onchange = (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (customModelUrl) URL.revokeObjectURL(customModelUrl);
-      customModelUrl = URL.createObjectURL(file);
-      init3D(document.getElementById('threeViewport'), document.getElementById('glbStatus'));
-      glbInput.value = '';
+    const vp = document.getElementById('studio2dViewport');
+    const mainCanvas = document.getElementById('mainCanvas');
+    const pipCanvas = document.getElementById('pipCanvas');
+
+    const drawCanvases = () => {
+      renderMainScene(mainCanvas, s, pointer.x, pointer.y, viewMode === 'closeup');
+      renderPipHeadshot(pipCanvas, s);
+    };
+
+    vp.onmousemove = (e) => {
+      const r = vp.getBoundingClientRect();
+      pointer.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      pointer.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      drawCanvases();
+    };
+    vp.onmouseleave = () => {
+      pointer.x = 0;
+      pointer.y = 0;
+      drawCanvases();
+    };
+
+    document.getElementById('toggleCamMode').onclick = () => {
+      viewMode = viewMode === 'full' ? 'closeup' : 'full';
+      document.getElementById('toggleCamMode').textContent = viewMode === 'full' ? 'FACE CAM' : 'FULL BODY';
+      drawCanvases();
     };
 
     const sync = () => {
@@ -331,9 +710,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       document.getElementById('vSpd').textContent = v.speed;
       document.getElementById('vVert').textContent = v.vertical;
       document.getElementById('vcDisplay').textContent = `${s.vc.toLocaleString()} VC`;
+      const metrics = document.getElementById('hudMetrics');
+      if (metrics) metrics.textContent = `${L.fmtHeight(av.heightIn)} · ${av.weightLbs} LB`;
       if (L.renderHeadshot) document.getElementById('sidebarHeadshot').innerHTML = L.renderHeadshot();
       document.getElementById('archetypeDisplay').textContent = `${L.computeOVR()} OVR · ${v.frame}`;
-      if (threeCtx) threeCtx.rebuild();
+      drawCanvases();
       L.save();
     };
 
@@ -412,7 +793,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     container.querySelectorAll('[data-lt]').forEach((b) => b.onclick = () => { subTab = b.dataset.lt; drawSub(); });
     drawSub();
-    init3D(document.getElementById('threeViewport'), document.getElementById('glbStatus'));
+    drawCanvases();
   };
 
   if (L.state && L.state.activeTab === 'Locker Room') {
