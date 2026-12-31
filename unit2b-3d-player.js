@@ -148,9 +148,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     model.position.z -= scaledCenter.z;
     model.position.y -= scaledBox.min.y;
 
-    if (cam) {
-      cam.position.set(0, scaledSize.y * 0.52, Math.max(4.8, scaledSize.y * 2.05));
+   if (cam) {
+      const fovRad = THREE.MathUtils.degToRad(cam.fov || 34);
+      const dist = (scaledSize.y * 0.62) / Math.tan(fovRad * 0.5);
+      cam.position.set(0, scaledSize.y * 0.52, Math.max(2.4, dist));
       cam.lookAt(0, scaledSize.y * 0.48, 0);
+      cam.updateProjectionMatrix();
     }
 
     if (ring && ring.material && ring.material.color) {
